@@ -32,6 +32,20 @@
 | 8. 发布后核对 | 已执行 | Release 已发布且非草稿，资产可下载；回滚路径见[部署与升级](deploy/common.md) |
 | 9. 文档与截图 | 已执行 | 2026-11-27 用 v0.2.25 二进制重拍 `docs/assets/` 下 7 张截图（此前仍是 v0.2.18），README 与 `docs/deploy/README.md` 的版本标注同步更新；重拍脚本为 `npm run screenshots` |
 
+### v0.2.26（2026-11-30 发布）
+
+| 检查项 | 状态 | 证据 |
+| --- | --- | --- |
+| 1. 主干回归 | 已执行 | 发版前本地 `go vet ./...`、`go test ./... -count=1`（`internal/server` 53.2s）、`node .github/scripts/test-web.mjs`、`bash .github/scripts/test-compose-maintenance-install.sh`、`node --check` 两个脚本全部通过；Verify 工作流 [46446088080](https://github.com/makessr/HarborMail/actions/runs/46446088080) 六个作业全绿 |
+| 2. 数据库演练 | 未重跑 | 本版无运行时与数据库结构变化（`git diff v0.2.25..v0.2.26 -- internal cmd web ui` 为空），沿用 v0.2.25 的演练记录；需要复核时可 `gh workflow run drill.yaml -f from=v0.2.26 -f to=main -f tag=v0.2.26` |
+| 3. 站内路径 | 已执行 | 发布工作流 `checks/verify` 成功：隔离 MySQL 8.4 与 SQLite 各跑一遍、Chromium 网页回归、Compose 与 Prometheus 配置校验 |
+| 4. 公网部署检查 | 未重跑 | 2026-11-30 已在公网实例完成（见 v0.2.25 表第 4 项），本版不改变部署拓扑与默认端口 |
+| 5. 发行资产 | 已执行 | Release 于 2026-11-30T15:22:23Z 发布（非草稿、13 个资产）；逐个核对 12 个 `SHA256SUMS` 条目与 GitHub 记录的 SHA-256 一致（`SHA256SUMS` 自身不自我登记），本地下载的 `harbormail-systemd.tar.gz` 摘要 `74d0a551…` 与清单一致；`OCI_IMAGE` 为 `ghcr.io/makessr/harbormail@sha256:6e1cb1cc…` |
+| 6. 镜像 | 已执行 | 发布工作流 `image` 作业成功完成 amd64/arm64 构建、按架构冒烟与 Trivy 扫描（无可修复的 HIGH/CRITICAL） |
+| 7. 按标签安装 | 已执行 | v0.2.26 的 `harbormail-systemd.tar.gz` 已包含 `ops/install-compose-maintenance.sh`；在公网实例上 `sha256sum --ignore-missing -c SHA256SUMS` 通过，解包后 `bash ops/install-compose-maintenance.sh --dry-run --force --public-url https://<公网域名> --compose-dir /opt/harbor-mail --mail-tls 25,587,993` 正常输出安装计划且不写文件。`tag-install` 作业本次未重跑（本机 `gh` 未登录），下一版发版时补跑 |
+| 8. 发布后核对 | 已执行 | 资产可下载、摘要核对通过；本版无数据库与配置变更，回滚即切回 v0.2.25 的镜像或二进制 |
+| 9. 文档与截图 | 已执行 | [v0.2.26 发行说明](releases/v0.2.26.md) 与 README 已更新；界面无变化，截图仍为 v0.2.25 画面 |
+
 v0.2.20、v0.2.21、v0.2.22 的发行说明当时由同一份文件改名产生，没有留下独立记录；对应说明已在 `docs/releases/` 补齐（v0.2.22 仍保留当时的正文）。
 
 两项演练可以在 GitHub Actions 上重跑，不需要本机 Docker 或 systemd：
@@ -42,6 +56,6 @@ gh workflow run drill.yaml -f from=v0.2.24 -f to=main -f tag=v0.2.25
 
 `upgrade-drill` 作业覆盖数据库升级、备份和回滚（SQLite 与 MySQL 8.4 各一份），`tag-install` 作业覆盖按标签安装 systemd 包并校验 Compose 包。公网部署检查没有自动化路径，必须在真实主机上人工完成。
 
-v0.2.25 的 systemd 包早于本次改动，因此不包含 `ops/install-compose-maintenance.sh`；下一次发布后该脚本会随包分发，届时可按第 7 项在标签包内找到它。
+v0.2.25 及更早的 systemd 包早于 `ops/install-compose-maintenance.sh`，因此不含该脚本；v0.2.26 起随包分发，可在标签包内直接执行。
 
 后续版本在发布时追加同格式的表格。发布工作流在缺少 `docs/releases/vX.Y.Z.md` 时会自动生成说明（`--generate-notes`），但清单仍要求人工确认说明内容对应该版本。
