@@ -46,6 +46,20 @@
 | 8. 发布后核对 | 已执行 | 资产可下载、摘要核对通过；本版无数据库与配置变更，回滚即切回 v0.2.25 的镜像或二进制 |
 | 9. 文档与截图 | 已执行 | [v0.2.26 发行说明](releases/v0.2.26.md) 与 README 已更新；界面无变化，截图仍为 v0.2.25 画面 |
 
+### v0.2.27（2026-12-01 发布）
+
+| 检查项 | 状态 | 证据 |
+| --- | --- | --- |
+| 1. 主干回归 | 已执行 | 本地 `gofmt -l` 无输出、`go vet ./internal/server/` 干净、`go test ./... -count=1` 全绿（`internal/server` 44.6s，含 5 个新增 SASL LOGIN 测试）；Verify 工作流 [46564310392](https://github.com/makessr/HarborMail/actions/runs/46564310392) 六个作业全绿 |
+| 2. 数据库演练 | 未重跑 | 本版只在协议层新增 SASL LOGIN，无数据库结构与存储路径变化（改动仅 `internal/server/imap.go`、`submission.go`、`sasl_login.go` 及其测试），沿用 v0.2.25 的演练记录；需要复核时可 `gh workflow run drill.yaml -f from=v0.2.26 -f to=main -f tag=v0.2.27` |
+| 3. 站内路径 | 已执行 | 本地实例（`127.0.0.1:2599`/`2993`）端到端：SMTP `AUTH LOGIN` 依次返回 334、334、235，错误密码返回 535；IMAP `CAPABILITY` 含 `AUTH=LOGIN`，`AUTHENTICATE LOGIN` 后 `SELECT INBOX` 成功 |
+| 4. 公网部署检查 | 已执行（增量） | 公网实例升级到 v0.2.27 后：587 与 465 的 `EHLO` 返回 `AUTH PLAIN LOGIN`，993 的 `CAPABILITY` 返回 `AUTH=PLAIN AUTH=LOGIN`，`AUTH LOGIN` 错误密码得 `535 5.7.8`（升级前为 `504 5.7.4 Unsupported authentication mechanism`）；`/healthz` 返回 `ok`、六个容器 healthy、两个 timer active。 |
+| 5. 发行资产 | 已执行 | Release 于 2026-12-01T02:59:34Z 发布（非草稿、13 个资产）；12 条 `SHA256SUMS` 与 GitHub 记录的 SHA-256 全部一致；`OCI_IMAGE` 为 `ghcr.io/makessr/harbormail@sha256:71a3001f3764ea3aede20b8fa103cc73538c82a4bde4bd44f6372866c97efbca` |
+| 6. 镜像 | 已执行 | 发布工作流 [46564318298](https://github.com/makessr/HarborMail/actions/runs/46564318298) 的 `image` 作业成功完成 amd64/arm64 构建、按架构冒烟与 Trivy 扫描 |
+| 7. 按标签安装 | 已执行 | 线上实例执行 `bash ops/upgrade-compose.sh --check v0.2.27 https://<公网域名>/healthz` 预检通过，随后升级成功并打印 `Harbor Mail v0.2.27 (sha256:71a3001f…) is healthy`，备份为 `升级备份目录 作业本次未重跑（本机 `gh` 未登录） |
+| 8. 发布后核对 | 已执行 | 容器内 `harbormail version` 为 v0.2.27，运行摘要与发布 `OCI_IMAGE` 一致；`docker compose ps` 六个服务 running/healthy；回滚可用升级备份或 `harbormail-rollback:<id>` |
+| 9. 文档与截图 | 已执行 | 新增 [v0.2.27 发行说明](releases/v0.2.27.md)；README 的客户端认证行更新；界面无变化，截图仍为 v0.2.25 画面 |
+
 v0.2.20、v0.2.21、v0.2.22 的发行说明当时由同一份文件改名产生，没有留下独立记录；对应说明已在 `docs/releases/` 补齐（v0.2.22 仍保留当时的正文）。
 
 两项演练可以在 GitHub Actions 上重跑，不需要本机 Docker 或 systemd：
