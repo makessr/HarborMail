@@ -21,6 +21,7 @@ import (
 	"github.com/emersion/go-imap/responses"
 	"github.com/emersion/go-imap/server"
 	"github.com/emersion/go-message"
+	"github.com/emersion/go-sasl"
 )
 
 func (a *app) listenIMAPS(runtime *serviceRuntime, addr string, config *tls.Config) error {
@@ -38,6 +39,7 @@ func (a *app) listenIMAPS(runtime *serviceRuntime, addr string, config *tls.Conf
 	listener := tls.NewListener(tracked, config.Clone())
 	service := server.New(imapBackend{app: a, listener: tracked})
 	enableHarborIMAPCommands(service)
+	enableIMAPLogin(service, imapBackend{app: a, listener: tracked})
 	service.AutoLogout = server.MinAutoLogout
 	service.MaxLiteralSize = uint32(a.messageLimit())
 	log.Printf("IMAPS listening on %s", listener.Addr())
@@ -503,6 +505,24 @@ func enableHarborIMAPCommands(service *server.Server) {
 	// before the server starts accepting connections.
 	service.Enable(commands)
 	commands.idleReady = true
+}
+
+// enableIMAPLogin advertises AUTH=LOGIN next to the built-in AUTH=PLAIN so
+// clients that only speak LOGIN (Outlook for Windows, older Windows Mail) can
+// authenticate.
+func enableIMAPLogin(service *server.Server, backend imapBackend) {
+	service.EnableAuth(sasl.Login, func(conn server.Conn) sasl.Server {
+		return newLoginServer(func(username, password string) error {
+			user, err := backend.Login(conn.Info(), username, password)
+			if err != nil {
+				return err
+			}
+			ctx := conn.Context()
+			ctx.State = imap.AuthenticatedState
+			ctx.User = user
+			return nil
+		})
+	})
 }
 
 func (imapRefreshCommands) Capabilities(server.Conn) []string { return nil }

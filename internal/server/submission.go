@@ -57,10 +57,10 @@ type submission struct {
 	rcptBudget    smtpadmission.RecipientBudget
 }
 
-func (s *submission) AuthMechanisms() []string { return []string{sasl.Plain} }
+func (s *submission) AuthMechanisms() []string { return []string{sasl.Plain, sasl.Login} }
 
 func (s *submission) Auth(mechanism string) (sasl.Server, error) {
-	if mechanism != sasl.Plain {
+	if mechanism != sasl.Plain && mechanism != sasl.Login {
 		return nil, smtp.ErrAuthUnknownMechanism
 	}
 	if _, encrypted := s.conn.TLSConnectionState(); !encrypted {
@@ -69,11 +69,7 @@ func (s *submission) Auth(mechanism string) (sasl.Server, error) {
 	if s.failures >= 3 {
 		return nil, &smtp.SMTPError{Code: 454, EnhancedCode: smtp.EnhancedCode{4, 7, 0}, Message: "Too many attempts on this connection"}
 	}
-	return sasl.NewPlainServer(func(identity, username, password string) error {
-		if identity != "" && !strings.EqualFold(strings.TrimSpace(username), identity) {
-			s.failures++
-			return smtp.ErrAuthFailed
-		}
+	authenticate := func(username, password string) error {
 		session, err := s.app.authenticateProtocol(s.conn.Conn().RemoteAddr(), username, password, clientSMTP)
 		if errors.Is(err, errLoginBusy) || errors.Is(err, errLoginUnavailable) {
 			return &smtp.SMTPError{Code: 454, EnhancedCode: smtp.EnhancedCode{4, 7, 0}, Message: "Authentication temporarily unavailable"}
@@ -90,6 +86,16 @@ func (s *submission) Auth(mechanism string) (sasl.Server, error) {
 		s.owner = session.owner
 		go s.app.watchProtocolSession(ctx, session, s.conn.Conn().Close)
 		return nil
+	}
+	if mechanism == sasl.Login {
+		return newLoginServer(authenticate), nil
+	}
+	return sasl.NewPlainServer(func(identity, username, password string) error {
+		if identity != "" && !strings.EqualFold(strings.TrimSpace(username), identity) {
+			s.failures++
+			return smtp.ErrAuthFailed
+		}
+		return authenticate(username, password)
 	}), nil
 }
 
