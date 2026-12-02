@@ -169,7 +169,7 @@ func describeScanFailure(detail string) string {
 func (a *app) queueAlert(ctx context.Context) (*alertCondition, error) {
 	// A paused or recovering outbox is expected to hold mail: that is an
 	// operator decision, not a fault worth mailing about.
-	if a.pauseOutbox || a.recoveryMode {
+	if a.outboxIsPaused() {
 		return nil, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)

@@ -21,6 +21,8 @@ function setupAdminDeliveryTools() {
   const limitForm = adminElement("admin-outbound-limit-form");
   const limitRows = adminElement("admin-limit-items");
   const limitStatus = adminElement("admin-limit-status");
+  const pauseState = adminElement("admin-outbox-pause-state");
+  const pauseToggle = adminElement("admin-outbox-pause-toggle");
   const labels = { ...queueLabels, enqueued: "入队", sent: "投递成功", accepted: "对端已接收",
     local_delivered: "站内已送达", retry_requested: "申请重试", cancelled: "已取消" };
   state.append(...Object.entries(labels).map(([value, label]) => new Option(label, value)));
@@ -163,8 +165,39 @@ function setupAdminDMARC() {
       button.disabled = false;
     }
   });
+  async function loadPause() {
+    try {
+      const state = await adminMailRequest("outbox-pause");
+      pauseState.textContent = state.paused ? "已暂停" : "正常投递";
+      pauseState.dataset.paused = String(state.paused);
+      pauseState.dataset.enforced = String(state.enforced);
+      pauseToggle.textContent = state.paused ? "恢复外发投递" : "暂停外发投递";
+      pauseToggle.disabled = state.enforced;
+      pauseToggle.title = state.enforced ? "由启动参数或恢复模式固定" : "";
+    } catch (error) {
+      pauseState.textContent = error.message;
+    }
+  }
+  pauseToggle.addEventListener("click", async () => {
+    if (pauseToggle.disabled) return;
+    pauseToggle.disabled = true;
+    const resume = pauseState.dataset.paused === "true";
+    try {
+      await adminMailRequest("outbox-pause", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paused: !resume }),
+      });
+      void adminFeedback(resume ? "已恢复外发投递。" : "已暂停外发投递。");
+      await loadPause();
+    } catch (error) {
+      void adminFeedback(error.message, "error");
+      await loadPause();
+    }
+  });
   return () => {
     activePanel.hidden = false;
     void load();
+    void loadPause();
   };
 }
