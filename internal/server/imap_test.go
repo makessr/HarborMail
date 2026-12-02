@@ -43,6 +43,35 @@ func TestIMAPListPattern(t *testing.T) {
 	}
 }
 
+func TestIMAPMailboxAppendLimit(t *testing.T) {
+	db, err := openDB("sqlite", filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a := &app{db: db}
+	for _, tc := range []struct {
+		folder string
+		limit  int
+		want   uint32
+	}{
+		{"drafts", 0, mailLimit},
+		{"drafts", 12 << 20, 12 << 20},
+		{"sent", 12 << 20, 0},
+		{"inbox", 12 << 20, 0},
+	} {
+		a.sizes.message = tc.limit
+		box := &imapMailbox{imapUser: imapUser{app: a, owner: "sync@harbor.test"}, folder: tc.folder}
+		status, err := box.Status([]imap.StatusItem{imap.StatusAppendLimit})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status.AppendLimit != tc.want {
+			t.Errorf("%s APPENDLIMIT with configured size %d: got %d, want %d", tc.folder, tc.limit, status.AppendLimit, tc.want)
+		}
+	}
+}
+
 func TestIMAPIdlePushesCommittedDelivery(t *testing.T) {
 	const owner = "user@harbor.test"
 	db, err := openDB("sqlite", filepath.Join(t.TempDir(), "test.db"))

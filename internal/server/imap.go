@@ -199,6 +199,9 @@ func (m *imapMailbox) Status(items []imap.StatusItem) (*imap.MailboxStatus, erro
 	status.PermanentFlags = status.Flags
 	if m.folder == "drafts" {
 		status.Flags = append(status.Flags, imap.DraftFlag)
+		// Drafts is the only mailbox accepting APPEND. RFC 7889 defines a
+		// missing value as zero for every other mailbox, matching their NO.
+		status.AppendLimit = uint32(m.app.messageLimit())
 	}
 	if m.readOnly {
 		status.PermanentFlags = []string{}

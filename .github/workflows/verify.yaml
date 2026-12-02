@@ -27,6 +27,8 @@ jobs:
         run: |
           go build -o "$RUNNER_TEMP/harbormail" ./cmd/harbormail
           python3 .github/scripts/test-mail-clients.py "$RUNNER_TEMP/harbormail"
+      - name: Test IMAP initial synchronization
+        run: python3 .github/scripts/test-imap-sync.py "$RUNNER_TEMP/harbormail"
       - name: Fuzz mail parsers
         run: |
           go test ./internal/mailmime -run '^$' -fuzz '^FuzzInspectHTML$' -fuzztime=15s -parallel=2
