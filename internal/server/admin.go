@@ -41,7 +41,7 @@ func (a *app) replySession(w http.ResponseWriter, r *http.Request, owner string)
 	role := "user"
 	if administrator {
 		role = "admin"
-	} else if len(a.domainAdmins[owner]) > 0 {
+	} else if len(a.domainScopes(r.Context(), owner)) > 0 {
 		role = "domain_admin"
 	}
 	providers := a.translator.providerIDs()
@@ -77,7 +77,7 @@ func (a *app) adminPage(w http.ResponseWriter, r *http.Request) {
 	}
 	scoped := !administrator
 	if scoped {
-		if len(a.domainAdmins[session.owner]) == 0 {
+		if len(a.domainScopes(r.Context(), session.owner)) == 0 {
 			http.Redirect(w, r, "/?notice=admin-forbidden", http.StatusSeeOther)
 			return
 		}
@@ -130,7 +130,7 @@ type adminAccount struct {
 	CanDelete       bool     `json:"canDelete,omitempty"`
 }
 
-func (a *app) adminAccounts(names, suspended, retired, admins map[string]bool, effectiveAliases map[string]string) []adminAccount {
+func (a *app) adminAccounts(ctx context.Context, names, suspended, retired, admins map[string]bool, effectiveAliases map[string]string) []adminAccount {
 	aliases := make(map[string][]string)
 	for alias, target := range effectiveAliases {
 		aliases[target] = append(aliases[target], alias)
@@ -141,7 +141,7 @@ func (a *app) adminAccounts(names, suspended, retired, admins map[string]bool, e
 		slices.Sort(addresses)
 		_, configured := a.accounts[email]
 		accounts = append(accounts, adminAccount{
-			Email: email, Admin: admins[email], DomainAdmin: len(a.domainAdmins[email]) > 0, Aliases: addresses,
+			Email: email, Admin: admins[email], DomainAdmin: len(a.domainScopes(ctx, email)) > 0, Aliases: addresses,
 			Suspended: suspended[email], Managed: !configured, ConfiguredAdmin: a.admins[email], Retired: retired[email],
 		})
 	}
@@ -246,7 +246,7 @@ func (a *app) adminOverview(w http.ResponseWriter, r *http.Request, owner string
 		return
 	}
 	snapshot := adminOverviewSnapshot{
-		Accounts: a.adminAccounts(names, suspended, retired, admins, aliases), Queue: queue, Domains: domains,
+		Accounts: a.adminAccounts(ctx, names, suspended, retired, admins, aliases), Queue: queue, Domains: domains,
 		Trend: trend, Recent: recent, GeneratedAt: now.Unix(), OldestDue: oldestDue,
 	}
 	if reachable {

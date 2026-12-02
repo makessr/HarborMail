@@ -16,6 +16,7 @@ import (
 	"net/mail"
 	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 	"unicode"
@@ -59,6 +60,8 @@ type app struct {
 	recoveryMode        bool
 	pauseOutbox         bool
 	outboxPaused        atomic.Bool
+	domainAdminMu       sync.RWMutex
+	domainAdminCache    map[string]map[string]bool
 	pauseWakeup         taskWakeup
 	transportTLS        inboundTLS
 	relay               domainRelay

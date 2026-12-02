@@ -326,6 +326,7 @@ func runConfiguredServer(importOptions *imapImportOptions) {
 			log.Fatal("initialize mail content index: ", err)
 		}
 	}
+	a.reloadDomainAdmins(context.Background())
 	if err := a.registerConfiguredAccounts(); err != nil {
 		log.Fatal(err)
 	}
@@ -688,7 +689,11 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /admin/quarantine", a.adminPage)
 	mux.HandleFunc("GET /admin/filters", a.adminPage)
 	mux.HandleFunc("GET /admin/groups", a.adminPage)
+	mux.HandleFunc("GET /admin/operators", a.adminPage)
 	mux.HandleFunc("GET /api/admin/inbound-rules", a.adminOnly(a.adminInboundRules))
+	mux.HandleFunc("GET /api/admin/domain-admins", a.adminOnly(a.adminDomainAdmins))
+	mux.HandleFunc("POST /api/admin/domain-admins", a.adminOnly(a.adminGrantDomainAdmin))
+	mux.HandleFunc("DELETE /api/admin/domain-admins/{address}/{domain}", a.adminOnly(a.adminRevokeDomainAdmin))
 	mux.HandleFunc("GET /api/admin/mail-groups", a.adminOnly(a.adminMailGroups))
 	mux.HandleFunc("POST /api/admin/mail-groups", a.adminOnly(a.adminChangeMailGroup))
 	mux.HandleFunc("DELETE /api/admin/mail-groups/{address}", a.adminOnly(a.adminDeleteMailGroup))

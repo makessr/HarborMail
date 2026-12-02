@@ -35,12 +35,12 @@ func (a *app) adminAliasList(w http.ResponseWriter, r *http.Request, actor strin
 	}
 	items := make([]adminAlias, 0, len(managed)+len(a.aliases))
 	for alias, owner := range a.aliases {
-		if a.canManageDomainAlias(actor, alias, owner, admins) {
+		if a.canManageDomainAlias(ctx, actor, alias, owner, admins) {
 			items = append(items, adminAlias{Alias: alias, Owner: owner, State: "active"})
 		}
 	}
 	for alias, owner := range managed {
-		if !a.canManageDomainAlias(actor, alias, owner, admins) {
+		if !a.canManageDomainAlias(ctx, actor, alias, owner, admins) {
 			continue
 		}
 		state := "active"
@@ -66,7 +66,7 @@ func (a *app) adminAliasList(w http.ResponseWriter, r *http.Request, actor strin
 	slices.SortFunc(items, func(left, right adminAlias) int { return strings.Compare(left.Alias, right.Alias) })
 	owners := make([]string, 0, len(names))
 	for owner := range names {
-		if admins[actor] || (!admins[owner] && a.domainAdmins[actor][emailDomain(owner)]) {
+		if admins[actor] || (!admins[owner] && a.domainScopes(ctx, actor)[emailDomain(owner)]) {
 			owners = append(owners, owner)
 		}
 	}
@@ -113,7 +113,7 @@ func (a *app) adminAliasChange(w http.ResponseWriter, r *http.Request, actor str
 		if letterError(w, err) {
 			return
 		}
-		if targetAdmin || !a.domainAdmins[actor][emailDomain(alias)] || !a.domainAdmins[actor][emailDomain(owner)] {
+		if targetAdmin || !a.domainScopes(ctx, actor)[emailDomain(alias)] || !a.domainScopes(ctx, actor)[emailDomain(owner)] {
 			fail(w, http.StatusForbidden, "当前账号无权管理此别名或目标邮箱")
 			return
 		}

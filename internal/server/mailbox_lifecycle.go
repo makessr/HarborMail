@@ -81,7 +81,7 @@ func (a *app) adminMailboxLifecycle(w http.ResponseWriter, r *http.Request, acto
 		return
 	}
 	_, configured := a.accounts[owner]
-	if deleting && a.mailboxReleaseConfigured(owner) {
+	if deleting && a.mailboxReleaseConfigured(ctx, owner) {
 		fail(w, http.StatusConflict, "此地址仍用于服务器的账号、权限或别名配置，请先移除相关配置")
 		return
 	}
@@ -227,10 +227,10 @@ func (a *app) adminMailboxLifecycle(w http.ResponseWriter, r *http.Request, acto
 	}
 }
 
-func (a *app) mailboxReleaseConfigured(owner string) bool {
+func (a *app) mailboxReleaseConfigured(ctx context.Context, owner string) bool {
 	_, account := a.accounts[owner]
 	_, mfa := a.adminMFA[owner]
-	if account || mfa || a.admins[owner] || len(a.domainAdmins[owner]) != 0 {
+	if account || mfa || a.admins[owner] || len(a.domainScopes(ctx, owner)) != 0 {
 		return true
 	}
 	for _, target := range a.aliases {

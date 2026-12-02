@@ -40,7 +40,7 @@ func (a *app) domainAdminOnly(handler authorized) http.HandlerFunc {
 		if letterError(w, err) {
 			return
 		}
-		if !administrator && len(a.domainAdmins[actor]) == 0 {
+		if !administrator && len(a.domainScopes(r.Context(), actor)) == 0 {
 			fail(w, http.StatusForbidden, "当前账号没有管理权限")
 			return
 		}
@@ -50,14 +50,18 @@ func (a *app) domainAdminOnly(handler authorized) http.HandlerFunc {
 
 func (a *app) canManageDomain(ctx context.Context, actor, domain string) bool {
 	administrator, err := a.isGlobalAdmin(ctx, a.db, actor)
-	return err == nil && (administrator || a.domainAdmins[actor][domain])
+	return err == nil && (administrator || a.domainScopes(ctx, actor)[domain])
 }
 
-func (a *app) canManageDomainAlias(actor, alias, owner string, admins map[string]bool) bool {
-	return admins[actor] || (!admins[owner] && a.domainAdmins[actor][emailDomain(alias)] && a.domainAdmins[actor][emailDomain(owner)])
+func (a *app) canManageDomainAlias(ctx context.Context, actor, alias, owner string, admins map[string]bool) bool {
+	if admins[actor] {
+		return true
+	}
+	scope := a.domainScopes(ctx, actor)
+	return !admins[owner] && scope[emailDomain(alias)] && scope[emailDomain(owner)]
 }
 
-func (a *app) scopedDomains(actor string, all []adminDomain, administrator bool) []adminDomain {
+func (a *app) scopedDomains(ctx context.Context, actor string, all []adminDomain, administrator bool) []adminDomain {
 	if administrator {
 		return all
 	}
@@ -65,8 +69,9 @@ func (a *app) scopedDomains(actor string, all []adminDomain, administrator bool)
 	for _, domain := range all {
 		byName[domain.Name] = domain
 	}
-	visible := make([]adminDomain, 0, len(a.domainAdmins[actor]))
-	for name := range a.domainAdmins[actor] {
+	scope := a.domainScopes(ctx, actor)
+	visible := make([]adminDomain, 0, len(scope))
+	for name := range scope {
 		domain := byName[name]
 		domain.Name = name
 		visible = append(visible, domain)
