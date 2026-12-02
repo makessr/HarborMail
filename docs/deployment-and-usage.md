@@ -261,6 +261,7 @@ MySQL 的 `3306`、两个 Redis 的 `6379` 和扫描组件端口均留在 Compos
 
 概览顶部的「告警」面板列出当前仍然成立的问题：邮箱存储达到阈值、投递队列积压、来信扫描失败、备份状态过期。同一条件同时写入全站管理员的邮箱，恢复后从面板消失。告警引擎每分钟检查队列、扫描和备份，每十五分钟核对一次存储阈值；同一条件最多每 6 小时发一次邮件。`HARBOR_ALERTS=off` 可整体关闭。
 
+「应用日志」位于 `/admin/logs`，显示当前进程最近 2,000 行标准输出，只保留在内存里，重启后清空，默认每 15 秒追加新行。可以只看错误行，也可以手动刷新。服务仍把同样的内容写到 stderr，systemd 用 `journalctl -u harbormail` 查看，Docker 用 `docker compose logs`。日志里不含密码、邮件正文或协议原始数据。
 「备份历史」位于 `/admin/backups`，读取 `HARBOR_BACKUP_STATUS_FILE` 里的成功时间，显示是否在 26 小时内；超过即标记为过期。设置 `HARBOR_BACKUP_DIR` 后还会列出该目录里的本机文件（名称、大小、修改时间），用于确认 Compose 维护和手工备份是否按计划发生。页面只读文件元信息，不打开备份内容，Restic 快照仍需在运维侧用 `restic snapshots` 查看。
 
 「运行监控」位于 `/admin/runtime`。Windows 与 Linux 显示 Harbor Mail 进程 CPU、常驻内存和 Go 堆对象内存，另有数据库连接池、探测耗时、队列等待及训练失败数。CPU 以一个逻辑核心满载为 100%，多核可超过 100%。运行监控页打开且可见时每十秒采样一次，最多保留本页最近 30 个样本，可暂停。MySQL 和 Rspamd 进程需单独监控，长期采集用 `HARBOR_METRICS` 与主机监控。[Windows 工作集](https://learn.microsoft.com/en-us/windows/win32/procthread/process-working-set) · [Linux 进程指标](https://www.kernel.org/doc/html/v6.16/filesystems/proc.html) · [Go 运行时指标](https://pkg.go.dev/runtime/metrics)

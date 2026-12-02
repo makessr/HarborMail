@@ -326,6 +326,7 @@ func runConfiguredServer(importOptions *imapImportOptions) {
 			log.Fatal("initialize mail content index: ", err)
 		}
 	}
+	a.installLogCapture()
 	a.reloadDomainAdmins(context.Background())
 	if err := a.registerConfiguredAccounts(); err != nil {
 		log.Fatal(err)
@@ -691,6 +692,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /admin/filters", a.adminPage)
 	mux.HandleFunc("GET /admin/groups", a.adminPage)
 	mux.HandleFunc("GET /admin/operators", a.adminPage)
+	mux.HandleFunc("GET /admin/backups", a.adminPage)
+	mux.HandleFunc("GET /admin/logs", a.adminPage)
 	mux.HandleFunc("GET /api/admin/inbound-rules", a.adminOnly(a.adminInboundRules))
 	mux.HandleFunc("GET /api/admin/domain-admins", a.adminOnly(a.adminDomainAdmins))
 	mux.HandleFunc("POST /api/admin/domain-admins", a.adminOnly(a.adminGrantDomainAdmin))
@@ -744,6 +747,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/admin/aliases", a.domainAdminOnly(a.adminAliasChange))
 	mux.HandleFunc("GET /api/admin/runtime", a.adminOnly(a.adminRuntime))
 	mux.HandleFunc("GET /api/admin/alerts", a.adminOnly(a.adminAlerts))
+	mux.HandleFunc("GET /api/admin/backups", a.adminOnly(a.adminBackups))
+	mux.HandleFunc("GET /api/admin/logs", a.adminOnly(a.adminLogs))
 	mux.HandleFunc("GET /api/admin/security", a.adminOnly(a.adminSecurity))
 	mux.HandleFunc("GET /api/admin/tls", a.adminOnly(a.adminTLS))
 	mux.HandleFunc("GET /api/admin/deployment-security", a.adminOnly(a.adminDeploymentSecurity))

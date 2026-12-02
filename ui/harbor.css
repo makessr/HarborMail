@@ -266,6 +266,12 @@ select:not([multiple], [size]):disabled { opacity: .65; }
 .admin-facts div { display: flex; gap: 1rem; }
 .admin-facts dt { min-inline-size: 6rem; margin: 0; font-size: .875rem; color: var(--muted); }
 .admin-facts dd { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.admin-logs {
+  margin: 0 0 1rem; padding: .75rem 1rem; max-block-size: 30rem; overflow: auto;
+  border: 1px solid var(--line); border-radius: .75rem; background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8125rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .admin-catch-all { display: flex; gap: .5rem; align-items: center; }
 .admin-catch-all input { width: 12.5rem; }
 .admin-directory, .admin-onboarding { margin-block-start: 1rem; }

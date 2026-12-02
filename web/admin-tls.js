@@ -27,6 +27,7 @@ function setupAdminTLS() {
 
   function render(statusReport) {
     modeOutput.textContent = tlsModeLabels[statusReport.mode] || statusReport.mode;
+    const certificates = statusReport.certificates || [];
     const rows = [
       ["主机", statusReport.hosts?.length ? statusReport.hosts.join("、") : "—"],
       ["签发方式", statusReport.mode === "off" ? "—" : statusReport.challenge === "cloudflare" ? "DNS-01" : "HTTP-01"],
@@ -41,7 +42,7 @@ function setupAdminTLS() {
       dd.textContent = value;
       return [dt, dd];
     }).flat());
-    itemsOutput.replaceChildren(...statusReport.certificates.map(cert => {
+    itemsOutput.replaceChildren(...certificates.map(cert => {
       const row = document.createElement("tr");
       for (const value of [
         cert.host, cert.issuer, queueTime(cert.notBefore), queueTime(cert.notAfter),
@@ -53,8 +54,8 @@ function setupAdminTLS() {
       }
       return row;
     }));
-    countOutput.textContent = statusReport.certificates.length ? `共 ${statusReport.certificates.length} 张` : "";
-    emptyOutput.hidden = statusReport.certificates.length > 0;
+    countOutput.textContent = certificates.length ? `共 ${certificates.length} 张` : "";
+    emptyOutput.hidden = certificates.length > 0;
     issuesOutput.replaceChildren(...(statusReport.issues || []).map(issue => {
       const item = document.createElement("li");
       item.textContent = issue;
