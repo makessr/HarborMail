@@ -21,6 +21,7 @@
   <script src="/admin-tls.js" defer></script>
   <script src="/admin-quarantine.js" defer></script>
   <script src="/admin-account-create.js" defer></script>
+    <script src="/admin-accounts-import.js" defer></script>
   <script src="/admin-domains.js" defer></script>
   <script src="/admin-dns-plan.js" defer></script>
   <script src="/admin-storage.js" defer></script>
@@ -309,6 +310,21 @@ docker compose up -d</code></pre>
           <p class="admin-list-empty" id="admin-empty" role="status" hidden>没有匹配的邮箱账号</p>
           <p class="admin-account-count" id="admin-account-count" role="status"></p>
         </div>
+      </section>
+      <section class="admin-panel" aria-labelledby="admin-accounts-import-title">
+        <div class="admin-heading">
+          <h2 id="admin-accounts-import-title">批量导入导出</h2>
+          <a class="secondary" id="admin-accounts-export" href="/api/admin/accounts/export">导出 CSV</a>
+        </div>
+        <p class="admin-note">导出的 CSV 只有邮箱地址和硬配额，不含密码。导入每行 <code>邮箱,初始密码,硬配额 MiB</code>，单次最多 200 行；已存在的地址会跳过，整批要么全部创建要么全部不创建。</p>
+        <form id="admin-accounts-import-form" class="admin-tool-form">
+          <textarea id="admin-accounts-import-csv" rows="6" aria-label="待导入的 CSV" placeholder="ops@example.com,初始密码,0&#10;support@example.com,初始密码,512" required></textarea>
+          <div class="admin-actions">
+            <input id="admin-accounts-import-password" type="password" autocomplete="current-password" aria-label="管理员密码" placeholder="管理员密码" required>
+            <button class="primary" type="submit">开始导入</button>
+          </div>
+          <p class="admin-note" id="admin-accounts-import-status" role="status"></p>
+        </form>
       </section>
     </div>
     <div id="admin-domains" hidden>

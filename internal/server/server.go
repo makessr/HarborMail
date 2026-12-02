@@ -707,6 +707,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/admin/accounts", a.domainAdminOnly(a.adminAccountList))
 	mux.HandleFunc("GET /api/admin/storage", a.adminOnly(a.adminStorageList))
 	mux.HandleFunc("POST /api/admin/accounts", a.domainAdminOnly(a.adminCreateAccount))
+	mux.HandleFunc("GET /api/admin/accounts/export", a.domainAdminOnly(a.adminExportAccounts))
+	mux.HandleFunc("POST /api/admin/accounts/import", a.domainAdminOnly(a.adminImportAccounts))
 	mux.HandleFunc("GET /api/admin/accounts/{email}/access", a.adminOnly(a.adminAccountAccess))
 	mux.HandleFunc("GET /api/admin/accounts/{email}/storage", a.adminOnly(a.adminAccountStorage))
 	mux.HandleFunc("PUT /api/admin/accounts/{email}/storage-alert", a.adminOnly(a.adminSetStorageAlert))
