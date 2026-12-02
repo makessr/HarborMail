@@ -24,6 +24,7 @@
   <script src="/admin-dns-plan.js" defer></script>
   <script src="/admin-storage.js" defer></script>
   <script src="/admin-mailbox-lifecycle.js" defer></script>
+<script src="/admin-filters.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body class="admin">
@@ -52,6 +53,7 @@
       <a id="admin-runtime-link" href="/admin/runtime"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#activity"></use></svg>运行监控</a>
       <a id="admin-storage-link" href="/admin/storage"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#hard-drive"></use></svg>存储用量</a>
       <a id="admin-quarantine-link" href="/admin/quarantine"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#archive"></use></svg>隔离邮件</a>
+      <a id="admin-filters-link" href="/admin/filters"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#file-text"></use></svg>过滤规则</a>
       <a id="admin-security-link" href="/admin/security"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#shield"></use></svg>安全</a>
       <a id="admin-audit-link" href="/admin/audit"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#list-checks"></use></svg>审计</a>
     </nav>
@@ -133,6 +135,11 @@
     </section>
     <div id="admin-overview" hidden>
       <dl class="admin-kpis" id="admin-kpis" aria-label="关键指标"></dl>
+      <section class="admin-panel admin-alerts" id="admin-alerts-panel" aria-labelledby="admin-alerts-title" hidden>
+        <div class="admin-heading"><h2 id="admin-alerts-title">告警</h2><a href="/admin/runtime">运行监控</a></div>
+        <ul class="admin-alerts" id="admin-alerts"></ul>
+        <p class="admin-note">条件恢复后自动消失；同一条件最多每 6 小时提醒一次。</p>
+      </section>
       <button type="button" class="secondary admin-onboarding-show" id="admin-onboarding-show" aria-controls="admin-onboarding" hidden>显示设置指南</button>
       <section class="admin-panel admin-onboarding" id="admin-onboarding" aria-labelledby="admin-onboarding-title">
         <div class="admin-heading"><h2 id="admin-onboarding-title">首次设置</h2><button type="button" class="secondary" id="admin-onboarding-hide" aria-controls="admin-onboarding">隐藏</button></div>
@@ -482,6 +489,27 @@ docker compose up -d</code></pre>
             <button id="admin-security-next" type="button" class="secondary" disabled>下一页</button>
           </div>
         </nav>
+      </section>
+    </div>
+    <div id="admin-filters-view" hidden>
+      <section class="admin-panel" aria-labelledby="admin-inbound-rule-form-title">
+        <div class="admin-heading"><h2 id="admin-inbound-rule-form-title">新建收信规则</h2><a href="/admin/security">登录审计</a></div>
+        <form id="admin-inbound-rule-form" class="admin-tool-form">
+          <label>类型<select name="patternType"><option value="address">发件地址</option><option value="domain">发件域名</option><option value="ip">来源 IP</option></select></label>
+          <label>匹配值<input name="pattern" maxlength="320" required placeholder="例如 spam@example.test、example.test 或 203.0.113.10"></label>
+          <label>动作<select name="action"><option value="block">拦截</option><option value="allow">放行并跳过扫描</option></select></label>
+          <label>备注<input name="note" maxlength="200" placeholder="可选，说明原因"></label>
+          <button class="primary" type="submit">保存规则</button>
+        </form>
+        <p class="admin-note">拦截在 DATA 阶段返回 550；放行只针对公网 SMTP 收信，跳过垃圾邮件和病毒扫描。放行优先于拦截，同一发件人或 IP 只需一条规则。Web 发信、提交端口和站内投递不受影响。</p>
+        <p id="admin-inbound-rule-status" role="status"></p>
+      </section>
+      <section class="admin-panel admin-directory" aria-labelledby="admin-inbound-rule-list-title">
+        <div class="admin-heading"><h2 id="admin-inbound-rule-list-title">当前规则</h2><span class="admin-note" id="admin-inbound-rule-count"></span></div>
+        <div class="admin-table"><table>
+          <thead><tr><th scope="col">类型</th><th scope="col">匹配值</th><th scope="col">动作</th><th scope="col">备注</th><th scope="col">添加时间</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+          <tbody id="admin-inbound-rule-items"></tbody>
+        </table><p class="admin-list-empty" id="admin-inbound-rule-empty" role="status" hidden>还没有收信规则</p></div>
       </section>
     </div>
   </main>

@@ -98,3 +98,34 @@ function renderAdminTrend(days) {
   });
   adminElement("admin-trend").replaceChildren(...rows);
 }
+
+const adminAlertLabels = { storage: "邮箱存储", queue: "投递队列", scanner: "来信扫描", backup: "备份验证" };
+
+function renderAdminAlerts(data) {
+  const panel = adminElement("admin-alerts-panel");
+  const alerts = data.alerts || [];
+  panel.hidden = alerts.length === 0;
+  adminElement("admin-alerts").replaceChildren(...alerts.map(alert => {
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = (adminAlertLabels[alert.kind] || alert.kind) + " · " + alert.subject;
+    const detail = document.createElement("p");
+    detail.textContent = alert.detail;
+    const meta = document.createElement("span");
+    meta.className = "admin-alert-meta";
+    meta.textContent = "首次 " + queueTime(alert.firstSeen) + " · 最近 " + queueTime(alert.lastSeen) +
+      (alert.lastSent ? " · 已通知 " + queueTime(alert.lastSent) : " · 尚未通知");
+    item.append(heading, detail, meta);
+    return item;
+  }));
+}
+
+async function loadAdminAlerts() {
+  try {
+    const response = await fetch("/api/admin/alerts");
+    if (!response.ok) return;
+    renderAdminAlerts(await response.json());
+  } catch {
+    adminElement("admin-alerts-panel").hidden = true;
+  }
+}

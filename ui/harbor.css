@@ -254,6 +254,14 @@ select:not([multiple], [size]):disabled { opacity: .65; }
   padding: clamp(1rem, 2vw, 1.375rem);
 }
 .admin-heading h2 { font-size: 1rem; letter-spacing: -.015em; }
+.admin-alerts { display: grid; gap: .75rem; margin-block-start: .5rem; }
+.admin-alerts li {
+  padding: .75rem .875rem; border-radius: var(--radius-control);
+  background: var(--paper); border: 1px solid var(--line);
+}
+.admin-alerts strong { display: block; font-size: .9375rem; }
+.admin-alerts p { margin: .3rem 0 0; font-size: .875rem; color: var(--muted); }
+.admin-alert-meta { display: block; margin-block-start: .35rem; font-size: .75rem; color: var(--muted); }
 .admin-directory, .admin-onboarding { margin-block-start: 1rem; }
 .admin-kpis { @apply gap-x-5 gap-y-2; }
 .admin-kpis dd { color: var(--accent-ink); }

@@ -200,6 +200,8 @@ MySQL 的 `3306`、两个 Redis 的 `6379` 和扫描组件端口均留在 Compos
 | `HARBOR_POP3S` | 客户端收信监听地址，使用隐式 TLS，通常为 `:995`。默认关闭 |
 | `HARBOR_IMAPS` | 客户端 IMAP 监听地址，使用隐式 TLS，通常为 `:993`。默认关闭 |
 | `HARBOR_PROTOCOL_LOG` | 默认关闭。设为 `1` 后在日志中按连接汇总 IMAP 与 POP3 的命令名、条数和耗时，用于排查客户端兼容性；不记录参数、凭据和邮件内容 |
+| `HARBOR_ALERTS` | 默认开启。告警引擎把存储达到阈值、队列积压、来信扫描失败和备份状态过期写成邮件发给全站管理员；设为 `off` 关闭。同一条件最多每 6 小时提醒一次，恢复后自动消失 |
+| `HARBOR_BACKUP_STATUS_FILE` | 备份状态文件路径。设置后告警引擎会检查它是否在 36 小时内有更新，超过即发告警 |
 | `HARBOR_DB_DRIVER` | 数据库驱动，默认 `sqlite`，也可设为 `mysql` |
 | `HARBOR_DB` | SQLite 文件路径，默认 `data/harbor.db` |
 | `HARBOR_MYSQL_DSN` | 使用 MySQL 时必填，格式见下方示例 |
@@ -254,6 +256,8 @@ MySQL 的 `3306`、两个 Redis 的 `6379` 和扫描组件端口均留在 Compos
 请在服务启动后，从浏览器访问实际 Web 地址的 `/admin`。本机默认是 `http://127.0.0.1:8080/admin`。源码中的 `internal/server/admin.html` 是嵌入式页面模板，必须通过 Harbor Mail 服务访问。
 
 概览显示当前队列分布、最久到期等待、最近队列任务和近 7 天管理操作。管理操作按 UTC 自然日汇总。可按队列状态或任务编号下钻，管理操作明细在审计页。
+
+概览顶部的「告警」面板列出当前仍然成立的问题：邮箱存储达到阈值、投递队列积压、来信扫描失败、备份状态过期。同一条件同时写入全站管理员的邮箱，恢复后从面板消失。告警引擎每分钟检查队列、扫描和备份，每十五分钟核对一次存储阈值；同一条件最多每 6 小时发一次邮件。`HARBOR_ALERTS=off` 可整体关闭。
 
 「运行监控」位于 `/admin/runtime`。Windows 与 Linux 显示 Harbor Mail 进程 CPU、常驻内存和 Go 堆对象内存，另有数据库连接池、探测耗时、队列等待及训练失败数。CPU 以一个逻辑核心满载为 100%，多核可超过 100%。运行监控页打开且可见时每十秒采样一次，最多保留本页最近 30 个样本，可暂停。MySQL 和 Rspamd 进程需单独监控，长期采集用 `HARBOR_METRICS` 与主机监控。[Windows 工作集](https://learn.microsoft.com/en-us/windows/win32/procthread/process-working-set) · [Linux 进程指标](https://www.kernel.org/doc/html/v6.16/filesystems/proc.html) · [Go 运行时指标](https://pkg.go.dev/runtime/metrics)
 

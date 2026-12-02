@@ -48,6 +48,17 @@ func loadInboundScanPolicy(configured bool) (inboundScanPolicy, error) {
 }
 
 func (s *delivery) scanIncoming(raw []byte) (string, error) {
+	if decision, err := s.app.inboundRuleDecision(context.Background(), s.sender, s.peerAddress()); err != nil {
+		// A database hiccup must not drop mail: fall through to the scanner.
+		log.Printf("Inbound rule lookup failed: %v", err)
+	} else {
+		switch decision {
+		case inboundRuleBlock:
+			return "", &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 7, 1}, Message: "Sender rejected by inbound policy"}
+		case inboundRuleAllow:
+			return "inbox", nil
+		}
+	}
 	if s.app.spamScanner == nil {
 		return "inbox", nil
 	}
@@ -59,6 +70,11 @@ func (s *delivery) scanIncoming(raw []byte) (string, error) {
 	v, err := s.app.spamScanner.check(context.Background(), s, raw)
 	if err != nil || v.unavailable {
 		log.Print("Inbound scanner unavailable or incomplete")
+		reason := "扫描接口返回不完整"
+		if err != nil {
+			reason = err.Error()
+		}
+		recordScanFailure(reason)
 	}
 	if v.virus {
 		switch policy.virus {

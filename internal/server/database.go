@@ -223,6 +223,17 @@ var sqliteSchema = []string{
 		name TEXT NOT NULL, name_key TEXT NOT NULL, folder TEXT NOT NULL, label_id INTEGER NOT NULL,
 		keyword TEXT NOT NULL, filters TEXT NOT NULL, UNIQUE(owner,name_key)
 	)`,
+	`CREATE TABLE IF NOT EXISTS admin_alerts (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, subject TEXT NOT NULL,
+		detail TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
+		last_sent INTEGER NOT NULL, UNIQUE(kind,subject)
+	)`,
+	`CREATE TABLE IF NOT EXISTS inbound_rules (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, pattern_type TEXT NOT NULL, pattern TEXT NOT NULL,
+		action TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+		created_by TEXT NOT NULL DEFAULT '', UNIQUE(pattern_type,pattern)
+	)`,
+	`CREATE INDEX IF NOT EXISTS inbound_rules_pattern ON inbound_rules(pattern_type,pattern)`,
 }
 
 var mysqlSchema = []string{
@@ -481,6 +492,22 @@ var mysqlSchema = []string{
 		revision BIGINT NOT NULL, name VARCHAR(40) NOT NULL, name_key VARCHAR(40) NOT NULL,
 		folder VARCHAR(16) NOT NULL, label_id BIGINT NOT NULL, keyword TEXT NOT NULL, filters TEXT NOT NULL,
 		UNIQUE KEY saved_search_name (owner,name_key)
+	) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`,
+	`CREATE TABLE IF NOT EXISTS admin_alerts (
+		id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+		kind VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		subject VARCHAR(320) NOT NULL, detail VARCHAR(512) NOT NULL,
+		first_seen BIGINT NOT NULL, last_seen BIGINT NOT NULL, last_sent BIGINT NOT NULL,
+		UNIQUE KEY admin_alert_key (kind,subject)
+	) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`,
+	`CREATE TABLE IF NOT EXISTS inbound_rules (
+		id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+		pattern_type VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		pattern VARCHAR(320) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		action VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		note VARCHAR(200) NOT NULL DEFAULT '',
+		created_at BIGINT NOT NULL, created_by VARCHAR(320) NOT NULL DEFAULT '',
+		UNIQUE KEY inbound_rule_pattern (pattern_type,pattern)
 	) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`,
 }
 
