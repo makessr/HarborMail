@@ -221,7 +221,7 @@ Docker 自动启动配套服务。Linux 三种方案使用同一发行二进制�
 
 Submission 容量计数可从 Prometheus 指标读取。MySQL 上，已有 UID 的 IMAP 文件夹使用只读一致性快照，缺失 UID 时仍由现有分配器补齐。
 
-[v0.2.27 发行说明](docs/releases/v0.2.27.md)涵盖 SMTP Submission 与 IMAP 新增的 `AUTH LOGIN`：Outlook 等只支持 LOGIN 的客户端此前在认证阶段收到 `504`，现在可以正常登录与发信。
+[v0.2.28 发行说明](docs/releases/v0.2.28.md)修正 IMAP 草稿箱的 `APPENDLIMIT`：此前对外声明 `0`（RFC 7889 意为不接受追加）却实际接受写入，严格客户端可能据此判定账号不可用。
 
 参与开发见[贡献指南](CONTRIBUTING.md)。发布维护见[发布检查清单](docs/release-checklist.md)。
 
