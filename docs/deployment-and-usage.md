@@ -199,6 +199,7 @@ MySQL 的 `3306`、两个 Redis 的 `6379` 和扫描组件端口均留在 Compos
 | `HARBOR_SUBMISSIONS` | 客户端发信监听地址，使用隐式 TLS，通常为 `:465`。默认关闭 |
 | `HARBOR_POP3S` | 客户端收信监听地址，使用隐式 TLS，通常为 `:995`。默认关闭 |
 | `HARBOR_IMAPS` | 客户端 IMAP 监听地址，使用隐式 TLS，通常为 `:993`。默认关闭 |
+| `HARBOR_PROTOCOL_LOG` | 默认关闭。设为 `1` 后在日志中按连接汇总 IMAP 与 POP3 的命令名、条数和耗时，用于排查客户端兼容性；不记录参数、凭据和邮件内容 |
 | `HARBOR_DB_DRIVER` | 数据库驱动，默认 `sqlite`，也可设为 `mysql` |
 | `HARBOR_DB` | SQLite 文件路径，默认 `data/harbor.db` |
 | `HARBOR_MYSQL_DSN` | 使用 MySQL 时必填，格式见下方示例 |
@@ -369,6 +370,8 @@ Docker 的 MySQL 模式已包含 Redis。如果使用已有 Redis，将 `compose
 
 需要按文件夹浏览时，设置 `HARBOR_IMAPS=:993`，在客户端选择 **IMAP**、**SSL/TLS**、端口 **993**，使用完整邮箱地址和 Web 邮箱密码。客户端可以在收件箱、已发送、归档和废纸篓中读取、搜索、下载、移动和复制邮件，已读、未读和星标与 Web 邮箱共用。支持 `IDLE` 的客户端会收到当前选中文件夹的新邮件、移除和标记变更。重新选择文件夹或轮询（`NOOP`）也会读取其他会话的变更。
 
+服务端响应 `NAMESPACE`（单一个人命名空间，分隔符 `/`）、`ID`（名称和版本）和 `ENABLE`（启用集为空，因为未实现需要启用的扩展）。`CONDSTORE`、`QRESYNC`、`UIDPLUS`（`APPENDUID`、`COPYUID`、`UID EXPUNGE`）和 `SPECIAL-USE` 未实现，客户端按可选能力处理即可。
+
 共享 MySQL 的部署每五秒检查跨实例变更。正在选中的自定义目录被另一会话删除时，服务端会在 IDLE 中或下一次进入 IDLE 时发送 `BYE` 并关闭连接，客户端可重连后选择有效目录。 [IMAP IDLE 协议](https://www.rfc-editor.org/rfc/rfc2177.html)
 
 同一进程内，已提交的邮箱变更会唤醒对应账号的所有 IDLE 会话。多个 Harbor Mail 实例共享 MySQL 时，同一实例上的 Web 实时连接和 IMAP IDLE 共用每邮箱约 5 秒一次的版本检查。IDLE 收到变更后重新读取选中文件夹。共享库的各实例应使用包含此功能的版本。SQLite 支持单实例事件推送，部署时应使用独占数据卷。IDLE 推送的是当前快照之间的变化，直接修改数据库及旧版本写入不提供变更信号。
@@ -378,6 +381,8 @@ Docker 的 MySQL 模式已包含 Redis。如果使用已有 Redis，将 `compose
 网页通过 `/api/events` 的 SSE 长连接刷新当前邮件列表和文件夹导航，重连后会重新读取。反向代理应对该路径关闭响应缓冲，并允许间隔 15 秒的心跳通过。同一进程处理的变更会立即通知网页。多个实例共用 MySQL 时，网页连接约每 5 秒检查一次当前账号的邮箱修订号，检测到新邮件、标记、文件夹或发件箱状态等变更后自动刷新。发件箱的「准备投递」和「投递中」也会推进修订号。共享数据库的实例应使用支持修订号的版本。
 
 支持 `COPY`、`MOVE` 及其 UID 形式。传统客户端标记删除（`\Deleted`）后，执行 `EXPUNGE` 或在可写会话中执行 `CLOSE` 会把邮件移入废纸篓。可以在 Web 邮箱恢复，或通过 IMAP 移回目标文件夹。如需永久删除，请在 Web 邮箱的废纸篓打开该邮件并确认「永久删除」。升级会自动补建 IMAP 元数据表，原有邮件无需导入。
+
+客户端「认证成功但随后报错」时，登录记录只能说明凭据被接受，说明不了它认证后做了什么。设置 `HARBOR_PROTOCOL_LOG=1` 并重建 Harbor 容器后，每个 IMAP 与 POP3 连接结束时会写一行汇总，例如 `protocol imap session from 203.0.113.7:52344: 4 commands (CAPABILITY=1 LOGIN=1 SELECT=1 LOGOUT=1) in 120ms, ended logout`。客户端命令按「标签 + 命令名」识别，只记录命令名；续行（SASL 应答、字面量）不记录。汇总里没有用户名、密码、搜索词、主题和正文。只连接并登出、不发 `LIST` 或 `SELECT` 的会话，与完整同步的会话在汇总里一眼可分。排查结束后去掉该设置并重建容器，避免长期按连接写日志。
 
 ## 邮件客户端的应用密码
 

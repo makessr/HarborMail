@@ -38,6 +38,15 @@ func (a *app) listenIMAPS(runtime *serviceRuntime, addr string, config *tls.Conf
 	tracked := &imapListener{Listener: tcp}
 	listener := tls.NewListener(tracked, config.Clone())
 	service := server.New(imapBackend{app: a, listener: tracked})
+	if protocolLogEnabled() {
+		// Session summaries read decrypted command lines, so the listener wraps
+		// the established TLS connection. That hides *tls.Conn from the IMAP
+		// server, which then cannot see the encryption it is running on; this
+		// port only accepts TLS, so allowing insecure auth keeps LOGIN working
+		// without exposing a plaintext path.
+		listener = &summaryListener{Listener: listener}
+		service.AllowInsecureAuth = true
+	}
 	enableHarborIMAPCommands(service)
 	enableIMAPLogin(service, imapBackend{app: a, listener: tracked})
 	service.AutoLogout = server.MinAutoLogout
@@ -508,6 +517,7 @@ func enableHarborIMAPCommands(service *server.Server) {
 	// before the server starts accepting connections.
 	service.Enable(commands)
 	commands.idleReady = true
+	service.Enable(imapMetadataExtensions{version: currentBuildVersion()})
 }
 
 // enableIMAPLogin advertises AUTH=LOGIN next to the built-in AUTH=PLAIN so
