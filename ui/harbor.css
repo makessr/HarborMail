@@ -262,6 +262,10 @@ select:not([multiple], [size]):disabled { opacity: .65; }
 .admin-alerts strong { display: block; font-size: .9375rem; }
 .admin-alerts p { margin: .3rem 0 0; font-size: .875rem; color: var(--muted); }
 .admin-alert-meta { display: block; margin-block-start: .35rem; font-size: .75rem; color: var(--muted); }
+.admin-facts { display: grid; gap: .5rem; margin: 0 0 1rem; }
+.admin-facts div { display: flex; gap: 1rem; }
+.admin-facts dt { min-inline-size: 6rem; margin: 0; font-size: .875rem; color: var(--muted); }
+.admin-facts dd { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
 .admin-catch-all { display: flex; gap: .5rem; align-items: center; }
 .admin-catch-all input { width: 12.5rem; }
 .admin-directory, .admin-onboarding { margin-block-start: 1rem; }
