@@ -407,6 +407,7 @@ func configureMailApp(domain string, configured map[string]string) (*app, error)
 
 func (a *app) serve(ctx context.Context, transportTLS inboundTLS) error {
 	tlsConfig, managed := transportTLS.config, transportTLS.acme
+	a.transportTLS = transportTLS
 	runtime := newServiceRuntime()
 	if transportTLS.dns != nil {
 		defer transportTLS.dns.cache.Stop()
@@ -683,6 +684,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /admin/runtime", a.adminPage)
 	mux.HandleFunc("GET /admin/storage", a.adminPage)
 	mux.HandleFunc("GET /admin/security", a.adminPage)
+	mux.HandleFunc("GET /admin/tls", a.adminPage)
 	mux.HandleFunc("GET /admin/quarantine", a.adminPage)
 	mux.HandleFunc("GET /admin/filters", a.adminPage)
 	mux.HandleFunc("GET /api/admin/inbound-rules", a.adminOnly(a.adminInboundRules))
@@ -729,6 +731,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/admin/runtime", a.adminOnly(a.adminRuntime))
 	mux.HandleFunc("GET /api/admin/alerts", a.adminOnly(a.adminAlerts))
 	mux.HandleFunc("GET /api/admin/security", a.adminOnly(a.adminSecurity))
+	mux.HandleFunc("GET /api/admin/tls", a.adminOnly(a.adminTLS))
 	mux.HandleFunc("GET /api/admin/deployment-security", a.adminOnly(a.adminDeploymentSecurity))
 	mux.HandleFunc("POST /api/login", a.login)
 	mux.HandleFunc("POST /api/password", a.auth(a.changeOwnPassword))

@@ -18,6 +18,7 @@
   <script src="/admin-overview.js" defer></script>
   <script src="/admin-runtime.js" defer></script>
   <script src="/admin-security.js" defer></script>
+  <script src="/admin-tls.js" defer></script>
   <script src="/admin-quarantine.js" defer></script>
   <script src="/admin-account-create.js" defer></script>
   <script src="/admin-domains.js" defer></script>
@@ -55,6 +56,7 @@
       <a id="admin-quarantine-link" href="/admin/quarantine"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#archive"></use></svg>隔离邮件</a>
       <a id="admin-filters-link" href="/admin/filters"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#file-text"></use></svg>过滤规则</a>
       <a id="admin-security-link" href="/admin/security"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#shield"></use></svg>安全</a>
+      <a id="admin-tls-link" href="/admin/tls"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#clock"></use></svg>证书</a>
       <a id="admin-audit-link" href="/admin/audit"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#list-checks"></use></svg>审计</a>
     </nav>
   </aside>
@@ -515,6 +517,21 @@ docker compose up -d</code></pre>
           <thead><tr><th scope="col">类型</th><th scope="col">匹配值</th><th scope="col">动作</th><th scope="col">备注</th><th scope="col">添加时间</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
           <tbody id="admin-inbound-rule-items"></tbody>
         </table><p class="admin-list-empty" id="admin-inbound-rule-empty" role="status" hidden>还没有收信规则</p></div>
+      </section>
+    </div>
+    <div id="admin-tls-view" hidden>
+      <section class="admin-panel" aria-labelledby="admin-tls-mode-title">
+        <div class="admin-heading"><h2 id="admin-tls-mode-title">传输证书</h2><span class="admin-note" id="admin-tls-mode" role="status"></span></div>
+        <dl id="admin-tls-summary"></dl>
+        <p class="admin-note">本页只读取当前配置与本地缓存，不会触发续期。自动证书在到期前由服务自动更新，剩余 14 天时会出现在概览告警里。</p>
+      </section>
+      <section class="admin-panel admin-directory" aria-labelledby="admin-tls-list-title">
+        <div class="admin-heading"><h2 id="admin-tls-list-title">已签发证书</h2><span class="admin-note" id="admin-tls-count"></span></div>
+        <div class="admin-table"><table>
+          <thead><tr><th scope="col">主机</th><th scope="col">签发者</th><th scope="col">生效时间</th><th scope="col">到期时间</th><th scope="col">剩余天数</th><th scope="col">来源</th></tr></thead>
+          <tbody id="admin-tls-items"></tbody>
+        </table><p class="admin-list-empty" id="admin-tls-empty" role="status" hidden>还没有可显示的证书</p></div>
+        <ul id="admin-tls-issues" class="admin-alerts" hidden></ul>
       </section>
     </div>
   </main>
