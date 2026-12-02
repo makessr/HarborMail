@@ -73,6 +73,7 @@ type popMessage struct {
 type popSession struct {
 	server     *popServer
 	writer     *textproto.Writer
+	log        *protocolSessionSummary
 	username   string
 	owner      string
 	messages   []popMessage
@@ -91,7 +92,9 @@ func (server *popServer) serve(conn *tls.Conn) {
 		return
 	}
 	reader := bufio.NewReaderSize(conn, 2048)
-	s := popSession{server: server, writer: textproto.NewWriter(bufio.NewWriter(conn)), peer: conn.RemoteAddr()}
+	summary := newProtocolSessionSummary("pop3", conn.RemoteAddr())
+	defer summary.finish(nil)
+	s := popSession{server: server, writer: textproto.NewWriter(bufio.NewWriter(conn)), log: summary, peer: conn.RemoteAddr()}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	defer func() {
@@ -114,8 +117,10 @@ func (server *popServer) serve(conn *tls.Conn) {
 			return
 		}
 		verb, arg, _ := strings.Cut(string(line[:len(line)-2]), " ")
+		verb = strings.ToUpper(verb)
+		s.log.observePOP3(verb)
 		authenticated := s.owner != ""
-		closeConnection, err := s.command(strings.ToUpper(verb), arg)
+		closeConnection, err := s.command(verb, arg)
 		if !authenticated && s.owner != "" {
 			go server.app.watchProtocolSession(ctx, s.credential, conn.Close)
 		}
