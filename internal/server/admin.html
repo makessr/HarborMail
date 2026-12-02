@@ -27,7 +27,8 @@
   <script src="/admin-mailbox-lifecycle.js" defer></script>
 <script src="/admin-filters.js" defer></script>
   <script src="/admin-groups.js" defer></script>
-<script src="/admin-operators.js" defer></script>
+  <script src="/admin-backups.js" defer></script>
+  <script src="/admin-operators.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body class="admin">
@@ -53,6 +54,7 @@
       <a id="admin-aliases-link" href="/admin/aliases"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#contact-book"></use></svg>别名</a>
       <a id="admin-domains-link" href="/admin/domains"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#globe"></use></svg>域名</a>
       <a id="admin-groups-link" href="/admin/groups"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#users"></use></svg>邮件组</a>
+      <a id="admin-backups-link" href="/admin/backups"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#archive"></use></svg>备份历史</a>
       <a id="admin-operators-link" href="/admin/operators"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#contact-book"></use></svg>域名管理员</a>
       <a id="admin-queue-link" href="/admin/queue"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#list"></use></svg>投递队列</a>
       <a id="admin-runtime-link" href="/admin/runtime"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#activity"></use></svg>运行监控</a>
@@ -577,6 +579,28 @@ docker compose up -d</code></pre>
             <tbody id="admin-operator-list"></tbody>
           </table>
           <p class="admin-list-empty" id="admin-operator-empty" role="status" hidden>暂无域名管理员</p>
+        </div>
+      </section>
+    </div>
+    <div id="admin-backups-view" hidden>
+      <section class="admin-panel" aria-labelledby="admin-backups-title">
+        <div class="admin-heading">
+          <h2 id="admin-backups-title">备份历史</h2>
+          <span id="admin-backup-state" role="status"></span>
+        </div>
+        <p class="admin-note">成功时间来自备份任务写入的状态文件（Prometheus 文本格式，含 harbor_backup_last_success_timestamp_seconds）。设置 HARBOR_BACKUP_DIR 后还会列出该目录里的本机备份文件；Restic 快照请在运维侧用 restic snapshots 查看。</p>
+        <dl class="admin-facts">
+          <div><dt>状态文件</dt><dd id="admin-backup-file">—</dd></div>
+          <div><dt>最近成功</dt><dd id="admin-backup-last">—</dd></div>
+          <div><dt>本机目录</dt><dd id="admin-backup-directory">未配置</dd></div>
+        </dl>
+        <p id="admin-backup-note" class="admin-note" hidden></p>
+        <div class="admin-table">
+          <table>
+            <thead><tr><th scope="col">文件</th><th scope="col">大小</th><th scope="col">修改时间</th></tr></thead>
+            <tbody id="admin-backup-list"></tbody>
+          </table>
+          <p class="admin-list-empty" id="admin-backup-empty" role="status" hidden>本机目录为空或未配置</p>
         </div>
       </section>
     </div>
