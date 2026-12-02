@@ -60,6 +60,7 @@ type app struct {
 	pauseOutbox         bool
 	outboxPaused        atomic.Bool
 	pauseWakeup         taskWakeup
+	transportTLS        inboundTLS
 	relay               domainRelay
 	directMX            *directMX
 	translator          *emailTranslation
