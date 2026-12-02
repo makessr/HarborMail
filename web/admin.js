@@ -3,7 +3,7 @@
 const adminElement = id => document.getElementById(id);
 const domainAdminOnly = document.body.hasAttribute("data-domain-admin");
 if (domainAdminOnly) {
-  for (const page of ["overview", "queue", "runtime", "storage", "security", "quarantine", "audit"]) {
+  for (const page of ["overview", "queue", "runtime", "storage", "security", "quarantine", "audit", "filters"]) {
     adminElement("admin-" + page + "-link").hidden = true;
   }
   adminElement("admin-domain-add").hidden = true;
@@ -33,16 +33,17 @@ const showAliases = location.pathname === "/admin/aliases";
 const showRuntime = location.pathname === "/admin/runtime";
 const showStorage = location.pathname === "/admin/storage";
 const showQuarantine = location.pathname === "/admin/quarantine";
+const showFilters = location.pathname === "/admin/filters";
 const showSecurity = location.pathname === "/admin/security";
 const showAccounts = location.pathname === "/admin/accounts" ||
   ((location.pathname === "/admin" || location.pathname === "/admin/") && Boolean(domainFromLink));
-const section = showDelivery ? "delivery" : showDMARC ? "dmarc" : showQuarantine ? "quarantine" : showStorage ? "storage" : showSecurity ? "security" : showRuntime ? "runtime" : showAliases ? "aliases" : showAudit ? "audit" : showQueue ? "queue" :
+const section = showDelivery ? "delivery" : showDMARC ? "dmarc" : showQuarantine ? "quarantine" : showStorage ? "storage" : showSecurity ? "security" : showFilters ? "filters" : showRuntime ? "runtime" : showAliases ? "aliases" : showAudit ? "audit" : showQueue ? "queue" :
   showDomains ? "domains" : showAccounts ? "accounts" : "overview";
 const activePanel = adminElement({
   audit: "admin-audit-view", queue: "admin-delivery", domains: "admin-domains", accounts: "admin-account-view",
   aliases: "admin-alias-view", runtime: "admin-runtime-view", storage: "admin-storage-view",
   quarantine: "admin-quarantine-view", security: "admin-security-view", overview: "admin-overview",
-  delivery: "admin-delivery-tools", dmarc: "admin-dmarc-tools"
+  delivery: "admin-delivery-tools", dmarc: "admin-dmarc-tools", filters: "admin-filters-view"
 }[section]);
 const statusOutput = adminElement("admin-status");
 const refresh = adminElement("admin-refresh");
@@ -74,7 +75,7 @@ if (related && !domainAdminOnly) {
 }
 if (section !== "overview") {
   const title = { queue: "投递队列", domains: "域名", accounts: "邮箱账号", audit: "操作审计",
-    aliases: "别名管理", runtime: "运行监控", storage: "存储用量", security: "安全", quarantine: "隔离邮件", delivery: "投递日志", dmarc: "DMARC 报告" }[section];
+    aliases: "别名管理", runtime: "运行监控", storage: "存储用量", security: "安全", quarantine: "隔离邮件", delivery: "投递日志", dmarc: "DMARC 报告", filters: "过滤规则" }[section];
   adminElement("admin-title").textContent = title;
   document.title = title + " · Harbor Mail";
 }
@@ -199,6 +200,7 @@ async function loadOverview() {
     if (section === "overview") {
       renderAdminOverview(data);
       renderOnboarding();
+      loadAdminAlerts();
     }
     accounts = data.accounts;
     renderDomains(data.domains);
@@ -850,7 +852,7 @@ if (showAccounts) {
     } else if (account) openMailboxLifecycle(account);
   });
 }
-const loadPage = showDelivery ? setupAdminDeliveryTools() : showDMARC ? setupAdminDMARC() : showQuarantine ? setupAdminQuarantine() : showStorage ? setupAdminStorage() : showSecurity ? setupAdminSecurity() : showRuntime ? setupAdminRuntime() : showAliases ? setupAdminAliases() :
+const loadPage = showDelivery ? setupAdminDeliveryTools() : showDMARC ? setupAdminDMARC() : showQuarantine ? setupAdminQuarantine() : showStorage ? setupAdminStorage() : showSecurity ? setupAdminSecurity() : showFilters ? setupAdminFilters() : showRuntime ? setupAdminRuntime() : showAliases ? setupAdminAliases() :
   showAudit ? setupAdminAudit() : showQueue ? () => loadDeliveryQueue() : loadOverview;
 refresh.addEventListener("click", loadPage);
 logout.addEventListener("click", async () => {

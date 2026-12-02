@@ -510,6 +510,7 @@ func (a *app) startMailServices(runtime *serviceRuntime, tlsConfig *tls.Config) 
 	}
 	runtime.worker(a.runSnoozes)
 	runtime.worker(a.runLoginAudit)
+	runtime.worker(a.runAlerts)
 	runtime.worker(func(ctx context.Context) {
 		if err := a.backfillPOPOctets(ctx); err != nil && ctx.Err() == nil {
 			log.Print("index existing POP3 message sizes: ", err)
@@ -684,6 +685,10 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /admin/storage", a.adminPage)
 	mux.HandleFunc("GET /admin/security", a.adminPage)
 	mux.HandleFunc("GET /admin/quarantine", a.adminPage)
+	mux.HandleFunc("GET /admin/filters", a.adminPage)
+	mux.HandleFunc("GET /api/admin/inbound-rules", a.adminOnly(a.adminInboundRules))
+	mux.HandleFunc("POST /api/admin/inbound-rules", a.adminOnly(a.adminChangeInboundRule))
+	mux.HandleFunc("DELETE /api/admin/inbound-rules/{id}", a.adminOnly(a.adminDeleteInboundRule))
 	mux.HandleFunc("GET /api/admin/quarantine", a.adminOnly(a.adminQuarantine))
 	mux.HandleFunc("POST /api/admin/quarantine/{id}", a.adminOnly(a.adminChangeQuarantine))
 	mux.HandleFunc("GET /api/admin/overview", a.adminOnly(a.adminOverview))
@@ -721,6 +726,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/admin/aliases", a.domainAdminOnly(a.adminAliasList))
 	mux.HandleFunc("POST /api/admin/aliases", a.domainAdminOnly(a.adminAliasChange))
 	mux.HandleFunc("GET /api/admin/runtime", a.adminOnly(a.adminRuntime))
+	mux.HandleFunc("GET /api/admin/alerts", a.adminOnly(a.adminAlerts))
 	mux.HandleFunc("GET /api/admin/security", a.adminOnly(a.adminSecurity))
 	mux.HandleFunc("GET /api/admin/deployment-security", a.adminOnly(a.adminDeploymentSecurity))
 	mux.HandleFunc("POST /api/login", a.login)
