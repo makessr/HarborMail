@@ -105,11 +105,16 @@ func (a *app) destination(ctx context.Context, db folderQueryer, to string) (mai
 }
 
 func (a *app) checkDestination(ctx context.Context, db folderQueryer, address, owner string) error {
-	target, err := a.destination(ctx, db, address)
-	if err == nil && target.owner != owner {
-		return errDestinationChanged
+	targets, err := a.destinations(ctx, db, address)
+	if err != nil {
+		return err
 	}
-	return err
+	for _, target := range targets {
+		if target.owner == owner {
+			return nil
+		}
+	}
+	return errDestinationChanged
 }
 
 func (a *app) managedAliases(ctx context.Context, owner string) (map[string]string, error) {
