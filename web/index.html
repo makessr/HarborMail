@@ -20,6 +20,7 @@
   <script src="/saved-searches.js" defer></script>
   <script src="/app-shell.js" defer></script>
   <script src="/preferences.js" defer></script>
+<script src="/auto-reply.js" defer></script>
   <script src="/web-push-settings.js" defer></script>
   <script src="/commands.js" defer></script>
   <script src="/draft-autosave.js" defer></script>
@@ -95,6 +96,7 @@
               <button id="manage-rules"><svg class="glyph" aria-hidden="true" focusable="false"><use href="/icons.svg#list-check-2"></use></svg> 邮件规则</button>
               <button id="show-addresses"><svg class="glyph" aria-hidden="true" focusable="false"><use href="/icons.svg#mail-line"></use></svg> 收信地址</button>
               <button id="show-signatures"><svg class="glyph" aria-hidden="true" focusable="false"><use href="/icons.svg#quill-pen-line"></use></svg> 邮件签名</button>
+              <button id="show-auto-reply" type="button" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true" focusable="false"><use href="/icons.svg#mail-line"></use></svg> 自动回复</button>
             </div>
           </details>
           <details class="profile-group disclosure" name="profile-settings">
@@ -512,6 +514,44 @@
       <footer class="preferences-actions">
         <button id="default-preferences" class="secondary" type="button">恢复默认</button>
         <button class="primary" type="submit">保存偏好</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="auto-reply-dialog" aria-labelledby="auto-reply-title">
+    <form id="auto-reply-form" class="editor">
+      <header class="heading">
+        <h2 id="auto-reply-title">自动回复</h2>
+        <button id="close-auto-reply" class="icon" type="button" aria-label="关闭"><svg class="glyph" aria-hidden="true" focusable="false"><use href="/icons.svg#close-line"></use></svg></button>
+      </header>
+      <div class="preference-section">
+        <label class="preference-read"><input id="auto-reply-enabled" name="enabled" type="checkbox"> 对收到的邮件自动回复</label>
+        <p class="rule-help">只回复投递到收件箱的邮件；同一发件人 20 小时内最多收到一次。带 <code>Auto-Submitted</code>、<code>Precedence: bulk/list/junk</code> 或 <code>List-Id</code> 头的邮件不会触发回复。</p>
+      </div>
+      <div class="preference-section">
+        <label for="auto-reply-subject">主题前缀</label>
+        <input id="auto-reply-subject" name="subject" type="text" maxlength="200" placeholder="自动回复" aria-describedby="auto-reply-subject-help">
+        <p id="auto-reply-subject-help" class="rule-help">留空时使用「自动回复」。实际主题为「前缀: 原邮件主题」。</p>
+      </div>
+      <div class="preference-section">
+        <label for="auto-reply-body">正文</label>
+        <textarea id="auto-reply-body" name="body" rows="5" maxlength="4000" aria-describedby="auto-reply-body-help"></textarea>
+        <p id="auto-reply-body-help" class="rule-help">留空时使用「我现在不方便查看邮件，稍后回复。」。</p>
+      </div>
+      <fieldset class="preference-group">
+        <legend>生效时间（可选）</legend>
+        <div class="preference-send-delay">
+          <label for="auto-reply-start">开始</label>
+          <input id="auto-reply-start" name="startAt" type="datetime-local">
+        </div>
+        <div class="preference-send-delay">
+          <label for="auto-reply-end">结束</label>
+          <input id="auto-reply-end" name="endAt" type="datetime-local">
+        </div>
+      </fieldset>
+      <p id="auto-reply-error" class="error" role="alert"></p>
+      <footer class="preferences-actions">
+        <button id="auto-reply-cancel" class="secondary" type="button">取消</button>
+        <button class="primary" type="submit">保存自动回复</button>
       </footer>
     </form>
   </dialog>

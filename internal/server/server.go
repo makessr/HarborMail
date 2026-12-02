@@ -765,6 +765,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("PUT /api/web-push", a.auth(a.updateWebPush))
 	mux.HandleFunc("DELETE /api/web-push", a.auth(a.disableWebPush))
 	mux.HandleFunc("PUT /api/preferences", a.auth(a.putMailboxPreferences))
+	mux.HandleFunc("GET /api/auto-reply", a.auth(a.getAutoReply))
+	mux.HandleFunc("PUT /api/auto-reply", a.auth(a.putAutoReply))
 	mux.HandleFunc("GET /api/saved-searches", a.auth(a.listSavedSearches))
 	mux.HandleFunc("POST /api/saved-searches", a.auth(a.saveSearch))
 	mux.HandleFunc("PUT /api/saved-searches/{id}", a.auth(a.saveSearch))
