@@ -234,6 +234,15 @@ var sqliteSchema = []string{
 		created_by TEXT NOT NULL DEFAULT '', UNIQUE(pattern_type,pattern)
 	)`,
 	`CREATE INDEX IF NOT EXISTS inbound_rules_pattern ON inbound_rules(pattern_type,pattern)`,
+	`CREATE TABLE IF NOT EXISTS auto_replies (
+		owner TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, subject TEXT NOT NULL DEFAULT '',
+		body TEXT NOT NULL DEFAULT '', start_at INTEGER NOT NULL DEFAULT 0,
+		end_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL
+	)`,
+	`CREATE TABLE IF NOT EXISTS auto_reply_log (
+		owner TEXT NOT NULL, recipient TEXT NOT NULL, sent_at INTEGER NOT NULL,
+		PRIMARY KEY(owner,recipient)
+	)`,
 }
 
 var mysqlSchema = []string{
@@ -508,6 +517,17 @@ var mysqlSchema = []string{
 		note VARCHAR(200) NOT NULL DEFAULT '',
 		created_at BIGINT NOT NULL, created_by VARCHAR(320) NOT NULL DEFAULT '',
 		UNIQUE KEY inbound_rule_pattern (pattern_type,pattern)
+	) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`,
+	`CREATE TABLE IF NOT EXISTS auto_replies (
+		owner VARCHAR(320) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+		enabled TINYINT NOT NULL DEFAULT 0, subject VARCHAR(200) NOT NULL DEFAULT '',
+		body TEXT NOT NULL, start_at BIGINT NOT NULL DEFAULT 0, end_at BIGINT NOT NULL DEFAULT 0,
+		updated_at BIGINT NOT NULL
+	) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`,
+	`CREATE TABLE IF NOT EXISTS auto_reply_log (
+		owner VARCHAR(320) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		recipient VARCHAR(320) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		sent_at BIGINT NOT NULL, PRIMARY KEY(owner,recipient)
 	) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`,
 }
 

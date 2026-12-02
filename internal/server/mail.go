@@ -103,6 +103,7 @@ type letter struct {
 	author        string
 	fromName      string
 	formatted     bool
+	autoReply     bool
 }
 
 func token() string {
@@ -318,6 +319,15 @@ func (s *delivery) Data(r io.Reader) error {
 		log.Print("incoming mail storage: ", err)
 		return &smtp.SMTPError{Code: 451, Message: "Temporary mailbox failure"}
 	}
+	if folder == "inbox" {
+		// Reply only after the message is safely stored, so a delivery failure
+		// never answers a sender whose mail was rejected.
+		replyCtx, replyCancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer replyCancel()
+		for _, recipient := range s.recipients {
+			s.app.maybeAutoReply(replyCtx, recipient.owner, s.sender, m, raw)
+		}
+	}
 	return nil
 }
 
@@ -411,6 +421,10 @@ func encodeLetter(m letter, domain string, files []uploadedAttachment) ([]byte, 
 	}
 	if m.formatted {
 		header.Set("X-Harbor-Format", "rich")
+	}
+	if m.autoReply {
+		// RFC 3834: marks the message so a peer never answers it again.
+		header.Set("Auto-Submitted", "auto-replied")
 	}
 	if m.recipients != nil {
 		setVisibleRecipients(&header, *m.recipients)
