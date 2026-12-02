@@ -3,7 +3,7 @@
 const adminElement = id => document.getElementById(id);
 const domainAdminOnly = document.body.hasAttribute("data-domain-admin");
 if (domainAdminOnly) {
-  for (const page of ["overview", "queue", "runtime", "storage", "security", "tls", "quarantine", "audit", "filters", "groups"]) {
+  for (const page of ["overview", "queue", "runtime", "storage", "security", "tls", "quarantine", "audit", "filters", "groups", "operators"]) {
     adminElement("admin-" + page + "-link").hidden = true;
   }
   adminElement("admin-domain-add").hidden = true;
@@ -35,17 +35,18 @@ const showStorage = location.pathname === "/admin/storage";
 const showQuarantine = location.pathname === "/admin/quarantine";
 const showFilters = location.pathname === "/admin/filters";
 const showGroups = location.pathname === "/admin/groups";
+const showOperators = location.pathname === "/admin/operators";
 const showSecurity = location.pathname === "/admin/security";
 const showTLS = location.pathname === "/admin/tls";
 const showAccounts = location.pathname === "/admin/accounts" ||
   ((location.pathname === "/admin" || location.pathname === "/admin/") && Boolean(domainFromLink));
-const section = showDelivery ? "delivery" : showDMARC ? "dmarc" : showQuarantine ? "quarantine" : showStorage ? "storage" : showSecurity ? "security" : showTLS ? "tls" : showGroups ? "groups" : showFilters ? "filters" : showRuntime ? "runtime" : showAliases ? "aliases" : showAudit ? "audit" : showQueue ? "queue" :
+const section = showDelivery ? "delivery" : showDMARC ? "dmarc" : showQuarantine ? "quarantine" : showStorage ? "storage" : showSecurity ? "security" : showTLS ? "tls" : showGroups ? "groups" : showOperators ? "operators" : showFilters ? "filters" : showRuntime ? "runtime" : showAliases ? "aliases" : showAudit ? "audit" : showQueue ? "queue" :
   showDomains ? "domains" : showAccounts ? "accounts" : "overview";
 const activePanel = adminElement({
   audit: "admin-audit-view", queue: "admin-delivery", domains: "admin-domains", accounts: "admin-account-view",
   aliases: "admin-alias-view", runtime: "admin-runtime-view", storage: "admin-storage-view",
   quarantine: "admin-quarantine-view", security: "admin-security-view", tls: "admin-tls-view", overview: "admin-overview",
-  delivery: "admin-delivery-tools", dmarc: "admin-dmarc-tools", filters: "admin-filters-view", groups: "admin-groups-view"
+  delivery: "admin-delivery-tools", dmarc: "admin-dmarc-tools", filters: "admin-filters-view", groups: "admin-groups-view", operators: "admin-operators-view"
 }[section]);
 const statusOutput = adminElement("admin-status");
 const refresh = adminElement("admin-refresh");
@@ -77,7 +78,7 @@ if (related && !domainAdminOnly) {
 }
 if (section !== "overview") {
   const title = { queue: "投递队列", domains: "域名", accounts: "邮箱账号", audit: "操作审计",
-    aliases: "别名管理", runtime: "运行监控", storage: "存储用量", security: "安全", tls: "证书", quarantine: "隔离邮件", delivery: "投递日志", dmarc: "DMARC 报告", filters: "过滤规则", groups: "邮件组" }[section];
+    aliases: "别名管理", runtime: "运行监控", storage: "存储用量", security: "安全", tls: "证书", quarantine: "隔离邮件", delivery: "投递日志", dmarc: "DMARC 报告", filters: "过滤规则", groups: "邮件组", operators: "域名管理员" }[section];
   adminElement("admin-title").textContent = title;
   document.title = title + " · Harbor Mail";
 }
@@ -854,7 +855,7 @@ if (showAccounts) {
     } else if (account) openMailboxLifecycle(account);
   });
 }
-const loadPage = showDelivery ? setupAdminDeliveryTools() : showDMARC ? setupAdminDMARC() : showQuarantine ? setupAdminQuarantine() : showStorage ? setupAdminStorage() : showSecurity ? setupAdminSecurity() : showTLS ? setupAdminTLS() : showGroups ? setupAdminGroups() : showFilters ? setupAdminFilters() : showRuntime ? setupAdminRuntime() : showAliases ? setupAdminAliases() :
+const loadPage = showDelivery ? setupAdminDeliveryTools() : showDMARC ? setupAdminDMARC() : showQuarantine ? setupAdminQuarantine() : showStorage ? setupAdminStorage() : showSecurity ? setupAdminSecurity() : showTLS ? setupAdminTLS() : showGroups ? setupAdminGroups() : showOperators ? setupAdminOperators() : showFilters ? setupAdminFilters() : showRuntime ? setupAdminRuntime() : showAliases ? setupAdminAliases() :
   showAudit ? setupAdminAudit() : showQueue ? () => loadDeliveryQueue() : loadOverview;
 refresh.addEventListener("click", loadPage);
 logout.addEventListener("click", async () => {

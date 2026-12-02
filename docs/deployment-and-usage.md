@@ -289,6 +289,8 @@ docker run --rm -it --log-driver=none ghcr.io/makessr/harbormail:latest generate
 
 可用 `HARBOR_DOMAIN_ADMINS` 或 `HARBOR_DOMAIN_ADMINS_FILE` 分配域管理员，例如 `{"operator@example.com":["team.example.com"]}`。账号须来自启动配置。域管理员可以在授权域创建普通邮箱、管理同时位于授权范围的别名和目标邮箱、检查 DNS。全站安全、投递队列、审计与管理员账号操作仍由全站管理员负责。可为域管理员同样配置 TOTP。
 
+「域名管理员」位于 `/admin/operators`，可以把已存在的账号指派为某个已在后台登记的域名的管理员，也可以移除。这里的授权保存在数据库里，与 `HARBOR_DOMAIN_ADMINS` 合并生效，两者取并集；由环境变量给出的授权在页面上只展示，需要移除时修改环境变量并重启。授权变化写入管理员审计。授权只在实际请求时校验，已登录的域管理员刷新页面即可看到新范围。
+
 `HARBOR_DOMAIN_DEFAULT_QUOTAS`（或对应 `_FILE`）接收 JSON，例如 `{"team.example.com":2048}`。已启用硬配额时，新创建的该域邮箱继承此值，单位为 MiB。全站管理员仍可逐邮箱覆盖。更改默认值用于后续新建邮箱。
 
 `HARBOR_DOMAIN_RELAYS_FILE` 可配置每个发件域的专用中继。JSON 的域名键对应 `address`（主机和端口）、`tls`（`starttls` 或 `implicit`）、`user` 与 `password`。认证字段同时留空表示仅使用 TLS。可选字段 `caFile` 为该域的中继添加私有 CA。未单独配置中继的域沿用全局中继及其 CA。Docker 部署可加载 `compose.domain-relays.yaml`，将文件存为秘密目录下的 `domain-relays.json`。各发件域可由中继执行 DKIM 签名，也可启用 [Harbor Mail 内置 DKIM](../ops/README.md#启用内置-dkim)。

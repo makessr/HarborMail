@@ -140,6 +140,10 @@ var sqliteSchema = []string{
 	)`,
 	`CREATE TABLE IF NOT EXISTS configured_mailbox_removals (owner TEXT NOT NULL PRIMARY KEY)`,
 	`CREATE TABLE IF NOT EXISTS managed_domains (name TEXT NOT NULL PRIMARY KEY, catch_all TEXT NOT NULL DEFAULT '')`,
+	`CREATE TABLE IF NOT EXISTS domain_admins (
+		address TEXT NOT NULL, domain TEXT NOT NULL, created_at INTEGER NOT NULL, created_by TEXT NOT NULL,
+		PRIMARY KEY (address, domain)
+	)`,
 	`CREATE TABLE IF NOT EXISTS mail_groups (
 		address TEXT NOT NULL PRIMARY KEY, created_at INTEGER NOT NULL
 	)`,
@@ -435,6 +439,13 @@ var mysqlSchema = []string{
 	`CREATE TABLE IF NOT EXISTS managed_domains (
 		name VARCHAR(253) NOT NULL PRIMARY KEY,
 		catch_all VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT ''
+	) ENGINE=InnoDB DEFAULT CHARACTER SET ascii COLLATE ascii_bin`,
+	`CREATE TABLE IF NOT EXISTS domain_admins (
+		address VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		domain VARCHAR(253) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		created_at BIGINT NOT NULL,
+		created_by VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		PRIMARY KEY (address, domain)
 	) ENGINE=InnoDB DEFAULT CHARACTER SET ascii COLLATE ascii_bin`,
 	`CREATE TABLE IF NOT EXISTS mail_groups (
 		address VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY, created_at BIGINT NOT NULL

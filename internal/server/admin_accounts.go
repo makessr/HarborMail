@@ -41,12 +41,12 @@ func (a *app) adminAccountList(w http.ResponseWriter, r *http.Request, actor str
 	}
 	if !admins[actor] {
 		for name := range names {
-			if admins[name] || !a.domainAdmins[actor][emailDomain(name)] {
+			if admins[name] || !a.domainScopes(ctx, actor)[emailDomain(name)] {
 				delete(names, name)
 			}
 		}
 		for alias, owner := range aliases {
-			if !a.canManageDomainAlias(actor, alias, owner, admins) {
+			if !a.canManageDomainAlias(ctx, actor, alias, owner, admins) {
 				delete(aliases, alias)
 			}
 		}
@@ -55,24 +55,24 @@ func (a *app) adminAccountList(w http.ResponseWriter, r *http.Request, actor str
 	if letterError(w, err) {
 		return
 	}
-	accounts := a.adminAccounts(names, suspended, retired, admins, aliases)
+	accounts := a.adminAccounts(ctx, names, suspended, retired, admins, aliases)
 	if admins[actor] {
 		for i := range accounts {
 			email := accounts[i].Email
-			accounts[i].CanDelete = !admins[email] && !a.mailboxReleaseConfigured(email)
+			accounts[i].CanDelete = !admins[email] && !a.mailboxReleaseConfigured(ctx, email)
 		}
 		for email := range retired {
 			if !names[email] {
 				_, configured := a.accounts[email]
 				if !configured {
-					accounts = append(accounts, adminAccount{Email: email, Managed: true, Retired: true, Purged: true, CanDelete: !a.mailboxReleaseConfigured(email)})
+					accounts = append(accounts, adminAccount{Email: email, Managed: true, Retired: true, Purged: true, CanDelete: !a.mailboxReleaseConfigured(ctx, email)})
 				}
 			}
 		}
 		slices.SortFunc(accounts, func(left, right adminAccount) int { return strings.Compare(left.Email, right.Email) })
 	}
 	reply(w, http.StatusOK, map[string]any{
-		"email": actor, "accounts": accounts, "domains": a.scopedDomains(actor, domains, admins[actor]),
+		"email": actor, "accounts": accounts, "domains": a.scopedDomains(ctx, actor, domains, admins[actor]),
 	})
 }
 
