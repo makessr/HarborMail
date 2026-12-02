@@ -913,7 +913,7 @@ negated the permissions granted in the license. In the spirit of
 permissive licensing, and of not having licensing issues being an
 obstacle to adoption, that text has been removed.
 
---- OpenSSL 3.5.9 ---
+--- OpenSSL 3.5.10 ---
 Apache License
                            Version 2.0, January 2004
                         https://www.apache.org/licenses/

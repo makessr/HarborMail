@@ -20,7 +20,11 @@ RUN CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" \
 FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
 ARG TARGETARCH
 COPY docs/licenses/alpine-runtime.tsv /usr/share/licenses/harbormail/docs/licenses/
+# The 3.23 base image predates the busybox and openssl security rebuilds, so the
+# patched packages are pinned until a rebuilt alpine:3.23 digest ships them.
 RUN apk add --no-cache ca-certificates=20261020-r0 \
+    busybox=1.37.0-r31 busybox-binsh=1.37.0-r31 ssl_client=1.37.0-r31 \
+    libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
     && awk -v arch="$TARGETARCH" '$1 == arch' /usr/share/licenses/harbormail/docs/licenses/alpine-runtime.tsv | LC_ALL=C sort > /tmp/expected-packages \
     && awk -v arch="$TARGETARCH" 'BEGIN { RS=""; FS="\n"; OFS="\t" } { for (i=1;i<=NF;i++) fields[substr($i,1,1)]=substr($i,3); print arch,fields["P"],fields["V"],fields["L"],fields["o"],fields["c"]; delete fields }' /lib/apk/db/installed | LC_ALL=C sort > /tmp/installed-packages \
     && test -s /tmp/expected-packages \

@@ -13,10 +13,10 @@ Harbor Mail 自有代码采用 [Apache-2.0](LICENSE)。以下第三方组件保�
 
 ## Docker 镜像与独立服务
 
-官方镜像中的 Alpine 运行组件继续按各自条款分发。[组件清单](docs/licenses/alpine-runtime.tsv)依次列出架构、包名、版本、许可证标识、Alpine 源码包名及 aports 提交。对应的源码包、补丁、配置和构建文件可从 [Alpine 对应源码归档](https://github.com/makessr/HarborMail/releases/download/v0.2.18/harbormail-alpine-sources.tar.gz) 获取。
+官方镜像中的 Alpine 运行组件继续按各自条款分发。[组件清单](docs/licenses/alpine-runtime.tsv)依次列出架构、包名、版本、许可证标识、Alpine 源码包名及 aports 提交。对应的源码包、补丁、配置和构建文件随每个发行版的 `harbormail-alpine-sources.tar.gz` 资产发布，同一份归档也保存在仓库的 [docs/alpine-sources.tar.gz](docs/alpine-sources.tar.gz)。
 
 Compose 中的 MySQL、Redis、Rspamd 和 ClamAV 由各自的上游镜像提供，适用对应镜像与版本的条款。
 
 ## 维护
 
-更新 Go 版本或模块后，在仓库根目录运行 `node .github/scripts/update-go-notices.mjs`，核对新增条款并提交生成的清单。更新 Alpine 基础镜像或 APK 包时一起更新 `alpine-runtime.tsv`、对应源码归档与发行工作流中的归档来源。
+更新 Go 版本或模块后，在仓库根目录运行 `node .github/scripts/update-go-notices.mjs`，核对新增条款并提交生成的清单。更新 Alpine 基础镜像或 APK 包时一起更新 `alpine-runtime.tsv`、仓库里的 `docs/alpine-sources.tar.gz` 与发行说明；发布流程会校验归档内的清单与仓库一致。
