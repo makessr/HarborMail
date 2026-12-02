@@ -60,6 +60,20 @@
 | 8. 发布后核对 | 已执行 | 容器内 `harbormail version` 为 v0.2.27，运行摘要与发布 `OCI_IMAGE` 一致；`docker compose ps` 六个服务 running/healthy；回滚可用升级备份或 `harbormail-rollback:<id>` |
 | 9. 文档与截图 | 已执行 | 新增 [v0.2.27 发行说明](releases/v0.2.27.md)；README 的客户端认证行更新；界面无变化，截图仍为 v0.2.25 画面 |
 
+### v0.2.28（2026-12-02 发布）
+
+| 检查项 | 状态 | 证据 |
+| --- | --- | --- |
+| 1. 主干回归 | 已执行 | 本地 `go vet ./...` 通过、`go test ./... -count=1` 全绿（`internal/server` 48.8s，含 `TestIMAPMailboxAppendLimit`）；新增的 `.github/scripts/test-imap-sync.py` 探针退出码 0。Verify 工作流 [46839473729](https://github.com/makessr/HarborMail/actions/runs/46839473729) 与修正资产名后的 [46845481839](https://github.com/makessr/HarborMail/actions/runs/46845481839) 均全绿 |
+| 2. 数据库演练 | 未重跑 | 本版只改草稿箱 `STATUS` 的 `APPENDLIMIT` 取值，无数据库结构与存储路径变化，沿用 v0.2.25 的演练记录；需要复核时可 `gh workflow run drill.yaml -f from=v0.2.27 -f to=main -f tag=v0.2.28` |
+| 3. 站内路径 | 已执行 | 本地实例黑盒探针覆盖认证后的初始同步：空邮箱 `LIST`/`LSUB` 与五个角色、`STATUS` 与 `EXAMINE` 的 UID 一致、`UID SEARCH/FETCH`、投递时 `* 1 EXISTS` 推送、`DONE` 与流水线 `NOOP`、重连后 `UIDVALIDITY`/`UID` 稳定、`BODY.PEEK` 不置已读、`Drafts` 接受 `APPEND` 而 `Sent` 返回 `NO`；`Drafts` 的 `APPENDLIMIT` 修复前为 0 且与实际写入矛盾，修复后为 12582912 |
+| 4. 公网部署检查 | 已执行（增量） | 公网实例升级到 v0.2.28 后：`https://<公网域名>/healthz` 返回 `ok`，容器内 `harbormail version` 为 v0.2.28，六个容器 healthy，两个 timer 仍在列表。主机侧端口 的暴露面仍未处理 |
+| 5. 发行资产 | 已执行 | Release 于 2026-12-02T09:02:12Z 发布（非草稿、13 个资产）；本地下载全部资产执行 `sha256sum -c SHA256SUMS`，12 条全部 `OK`（`SHA256SUMS` 自身不自我登记）；`OCI_IMAGE` 为 `ghcr.io/makessr/harbormail@sha256:db347368877eff33571d6b11e0b95434c176e648fb25839a25a5a84f2f03fc0e` |
+| 6. 镜像 | 已执行 | 首次发布 [46840337513](https://github.com/makessr/HarborMail/actions/runs/46840337513) 的 `image` 作业被 Trivy 拦下：busybox `1.37.0-r30` 与 openssl `3.5.9-r0` 存在可修复 HIGH。固定到 `busybox=1.37.0-r31`、`openssl=3.5.10-r0` 并重建源码归档后，[46845505038](https://github.com/makessr/HarborMail/actions/runs/46845505038) 的 `image` 作业成功（amd64/arm64 构建、按架构冒烟、Trivy 无可修复项） |
+| 7. 按标签安装 | 已执行 | 线上实例执行 `bash ops/upgrade-compose.sh --check v0.2.28 https://<公网域名>/healthz` 预检通过（运行中 v0.2.27、`sha256:71a3001f…`），随后升级成功并打印 `Harbor Mail v0.2.28 (sha256:db347368…) is healthy`，备份为 `升级备份目录 作业本次未重跑 |
+| 8. 发布后核对 | 已执行 | 容器内 `harbormail version` 为 v0.2.28，运行摘要与发布 `OCI_IMAGE` 一致；六个容器 running/healthy；回滚可用升级备份或 `harbormail-rollback:<id>` |
+| 9. 文档与截图 | 已执行 | 新增 [v0.2.28 发行说明](releases/v0.2.28.md)（含运行时组件固定的原因）；README 的“最新发行说明”指向更新；界面无变化，截图仍为 v0.2.25 画面 |
+
 v0.2.20、v0.2.21、v0.2.22 的发行说明当时由同一份文件改名产生，没有留下独立记录；对应说明已在 `docs/releases/` 补齐（v0.2.22 仍保留当时的正文）。
 
 两项演练可以在 GitHub Actions 上重跑，不需要本机 Docker 或 systemd：
