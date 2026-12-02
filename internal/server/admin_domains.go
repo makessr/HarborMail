@@ -14,6 +14,7 @@ type adminDomain struct {
 	Accounts int    `json:"accounts"`
 	Aliases  int    `json:"aliases"`
 	Managed  bool   `json:"managed"`
+	CatchAll string `json:"catchAll"`
 }
 
 func emailDomain(email string) string {
@@ -23,17 +24,17 @@ func emailDomain(email string) string {
 
 func (a *app) adminDomains(ctx context.Context, names map[string]bool, aliases map[string]string) ([]adminDomain, error) {
 	counts := make(map[string]adminDomain)
-	rows, err := a.db.QueryContext(ctx, `SELECT name FROM managed_domains`)
+	rows, err := a.db.QueryContext(ctx, `SELECT name, catch_all FROM managed_domains`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
+		var name, catchAll string
+		if err := rows.Scan(&name, &catchAll); err != nil {
 			return nil, err
 		}
-		counts[name] = adminDomain{Name: name, Managed: true}
+		counts[name] = adminDomain{Name: name, Managed: true, CatchAll: catchAll}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -1,13 +1,53 @@
 "use strict";
 
+function catchAllControl(domain, current, managed) {
+  const wrap = document.createElement("div");
+  wrap.className = "admin-catch-all";
+  if (!managed) {
+    wrap.textContent = "—";
+    wrap.title = "只有后台登记的域名可以设置默认收件箱";
+    return wrap;
+  }
+  const input = document.createElement("input");
+  input.type = "email";
+  input.maxLength = 254;
+  input.value = current || "";
+  input.placeholder = "未设置";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", domain + " 的默认收件箱");
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "secondary";
+  save.textContent = "保存";
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    try {
+      await adminMailRequest("domains/" + encodeURIComponent(domain) + "/catch-all", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ catchAll: input.value.trim() }),
+      });
+      void adminFeedback("默认收件箱已保存。");
+    } catch (error) {
+      void adminFeedback(error.message, "error");
+    } finally {
+      save.disabled = false;
+    }
+  });
+  wrap.append(input, save);
+  return wrap;
+}
+
 function renderDomainRows(domains) {
   const content = document.createDocumentFragment();
-  for (const { name, accounts, aliases, managed } of domains) {
+  for (const { name, accounts, aliases, managed, catchAll } of domains) {
     const row = document.createElement("tr");
     row.insertCell().textContent = name;
     row.insertCell().textContent = accounts;
     row.insertCell().textContent = aliases;
     row.insertCell().textContent = managed ? "后台登记" : "邮箱或别名";
+    row.insertCell().append(catchAllControl(name, catchAll, managed));
 
     const cell = row.insertCell();
     const actions = document.createElement("div");

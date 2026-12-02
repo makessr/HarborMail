@@ -233,13 +233,24 @@ func (s *delivery) Rcpt(to string, _ *smtp.RcptOptions) error {
 func (s *delivery) resolveRecipient(to string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	target, err := s.app.destination(ctx, s.app.db, to)
+	targets, err := s.app.destinations(ctx, s.app.db, to)
 	if errors.Is(err, errMailboxRetired) {
 		return &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 1, 1}, Message: "Mailbox unavailable"}
 	}
 	if err != nil {
 		return &smtp.SMTPError{Code: 451, Message: "Temporary mailbox failure"}
 	}
+	for _, target := range targets {
+		if err := s.addRecipient(ctx, target); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// addRecipient appends one resolved mailbox, keeping quota accounting aware of how
+// many copies of the message a single owner already receives.
+func (s *delivery) addRecipient(ctx context.Context, target mailDestination) error {
 	if target.owner == "" {
 		return &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 1, 1}, Message: "Mailbox unavailable"}
 	}

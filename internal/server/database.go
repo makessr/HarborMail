@@ -139,7 +139,13 @@ var sqliteSchema = []string{
 		owner TEXT NOT NULL PRIMARY KEY, retired_at INTEGER NOT NULL, previous_suspended BOOLEAN NOT NULL
 	)`,
 	`CREATE TABLE IF NOT EXISTS configured_mailbox_removals (owner TEXT NOT NULL PRIMARY KEY)`,
-	`CREATE TABLE IF NOT EXISTS managed_domains (name TEXT NOT NULL PRIMARY KEY)`,
+	`CREATE TABLE IF NOT EXISTS managed_domains (name TEXT NOT NULL PRIMARY KEY, catch_all TEXT NOT NULL DEFAULT '')`,
+	`CREATE TABLE IF NOT EXISTS mail_groups (
+		address TEXT NOT NULL PRIMARY KEY, created_at INTEGER NOT NULL
+	)`,
+	`CREATE TABLE IF NOT EXISTS mail_group_members (
+		address TEXT NOT NULL, member TEXT NOT NULL, PRIMARY KEY (address, member)
+	)`,
 	`CREATE TABLE IF NOT EXISTS mailbox_storage_alerts (owner TEXT NOT NULL PRIMARY KEY, threshold_mib INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS mailbox_quota (owner TEXT NOT NULL PRIMARY KEY, used_bytes INTEGER NOT NULL, limit_mib INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS mailbox_quota_meta (id INTEGER NOT NULL PRIMARY KEY)`,
@@ -426,8 +432,18 @@ var mysqlSchema = []string{
 		alias VARCHAR(254) NOT NULL, action VARCHAR(24) NOT NULL, stamp BIGINT NOT NULL,
 		KEY admin_alias_action_time (stamp,id)
 	) ENGINE=InnoDB DEFAULT CHARACTER SET ascii COLLATE ascii_bin`,
-	`CREATE TABLE IF NOT EXISTS managed_domains (name VARCHAR(253) NOT NULL PRIMARY KEY)
-		ENGINE=InnoDB DEFAULT CHARACTER SET ascii COLLATE ascii_bin`,
+	`CREATE TABLE IF NOT EXISTS managed_domains (
+		name VARCHAR(253) NOT NULL PRIMARY KEY,
+		catch_all VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT ''
+	) ENGINE=InnoDB DEFAULT CHARACTER SET ascii COLLATE ascii_bin`,
+	`CREATE TABLE IF NOT EXISTS mail_groups (
+		address VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY, created_at BIGINT NOT NULL
+	) ENGINE=InnoDB`,
+	`CREATE TABLE IF NOT EXISTS mail_group_members (
+		address VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		member VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+		PRIMARY KEY (address, member)
+	) ENGINE=InnoDB`,
 	`CREATE TABLE IF NOT EXISTS mailbox_storage_alerts (
 		owner VARCHAR(254) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY, threshold_mib BIGINT NOT NULL
 	) ENGINE=InnoDB`,
@@ -599,6 +615,10 @@ func openDB(driver, source string) (*sql.DB, error) {
 	if err := ensureColumn(ctx, db, driver, "account_access", "protocol_generation", "INTEGER NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0"); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("initialize %s protocol session generation: %w", driver, err)
+	}
+	if err := ensureColumn(ctx, db, driver, "managed_domains", "catch_all", "TEXT NOT NULL DEFAULT ''", "VARCHAR(254) NOT NULL DEFAULT ''"); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("initialize %s domain catch-all: %w", driver, err)
 	}
 	if err := initDeliveryTimeline(ctx, db, driver); err != nil {
 		db.Close()

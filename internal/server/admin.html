@@ -26,6 +26,7 @@
   <script src="/admin-storage.js" defer></script>
   <script src="/admin-mailbox-lifecycle.js" defer></script>
 <script src="/admin-filters.js" defer></script>
+  <script src="/admin-groups.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body class="admin">
@@ -50,6 +51,7 @@
       <a id="admin-accounts-link" href="/admin/accounts"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#users"></use></svg>账号</a>
       <a id="admin-aliases-link" href="/admin/aliases"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#contact-book"></use></svg>别名</a>
       <a id="admin-domains-link" href="/admin/domains"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#globe"></use></svg>域名</a>
+          <a id="admin-groups-link" href="/admin/groups"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#users"></use></svg>邮件组</a>
       <a id="admin-queue-link" href="/admin/queue"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#list"></use></svg>投递队列</a>
       <a id="admin-runtime-link" href="/admin/runtime"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#activity"></use></svg>运行监控</a>
       <a id="admin-storage-link" href="/admin/storage"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#hard-drive"></use></svg>存储用量</a>
@@ -313,7 +315,7 @@ docker compose up -d</code></pre>
         </div>
         <div class="admin-table">
           <table>
-            <thead><tr><th scope="col">域名</th><th scope="col">主邮箱</th><th scope="col">别名</th><th scope="col">来源</th><th scope="col">操作</th></tr></thead>
+            <thead><tr><th scope="col">域名</th><th scope="col">主邮箱</th><th scope="col">别名</th><th scope="col">来源</th><th scope="col">默认收件箱</th><th scope="col">操作</th></tr></thead>
             <tbody id="admin-domain-list"></tbody>
           </table>
           <p class="admin-list-empty" id="admin-domain-empty" role="status" hidden>暂无邮件域名</p>
@@ -532,6 +534,27 @@ docker compose up -d</code></pre>
           <tbody id="admin-tls-items"></tbody>
         </table><p class="admin-list-empty" id="admin-tls-empty" role="status" hidden>还没有可显示的证书</p></div>
         <ul id="admin-tls-issues" class="admin-alerts" hidden></ul>
+      </section>
+    </div>
+    <div id="admin-groups-view" hidden>
+      <section class="admin-panel" aria-labelledby="admin-groups-title">
+        <div class="admin-heading">
+          <h2 id="admin-groups-title">邮件组</h2>
+        </div>
+        <p class="admin-note">邮件组是站内分发地址：发到组地址的信会以同一封原文投递给组内的每个邮箱，不占用外发额度。组地址只接收站内投递，不对外宣告。</p>
+        <form class="admin-directory" id="admin-group-form">
+          <label>组地址<input id="admin-group-address" type="email" maxlength="254" required autocomplete="off" spellcheck="false" placeholder="team@example.com"></label>
+          <label>成员（每行一个邮箱地址）<textarea id="admin-group-members" rows="4" required spellcheck="false"></textarea></label>
+          <button class="primary" id="admin-group-save" type="submit">保存邮件组</button>
+        </form>
+        <p id="admin-group-status" role="status"></p>
+        <div class="admin-table">
+          <table>
+            <thead><tr><th scope="col">组地址</th><th scope="col">成员</th><th scope="col">操作</th></tr></thead>
+            <tbody id="admin-group-list"></tbody>
+          </table>
+          <p class="admin-list-empty" id="admin-group-empty" role="status" hidden>暂无邮件组</p>
+        </div>
       </section>
     </div>
   </main>
