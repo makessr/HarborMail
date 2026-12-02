@@ -58,6 +58,8 @@ type app struct {
 	secure              bool
 	recoveryMode        bool
 	pauseOutbox         bool
+	outboxPaused        atomic.Bool
+	pauseWakeup         taskWakeup
 	relay               domainRelay
 	directMX            *directMX
 	translator          *emailTranslation

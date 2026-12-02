@@ -46,7 +46,7 @@ func (a *app) metrics(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	fmt.Fprintf(w, "# TYPE harbor_outbox_oldest_due_seconds gauge\nharbor_outbox_oldest_due_seconds %d\n", stats.OldestDueSeconds)
 	paused := 0
-	if a.pauseOutbox || a.recoveryMode {
+	if a.outboxIsPaused() {
 		paused = 1
 	}
 	fmt.Fprintf(w, "# TYPE harbor_outbox_paused gauge\nharbor_outbox_paused %d\n", paused)

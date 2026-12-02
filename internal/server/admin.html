@@ -334,6 +334,11 @@ docker compose up -d</code></pre>
       </section>
     </div>
     <div id="admin-delivery" hidden>
+      <section class="admin-panel" aria-label="外发投递开关">
+        <div class="admin-heading"><h2>外发投递</h2><span id="admin-outbox-pause-state" role="status"></span></div>
+        <button id="admin-outbox-pause-toggle" class="secondary" type="button">暂停外发投递</button>
+        <p class="admin-note">暂停后队列保留任务但不再发送，恢复后立即继续。由启动参数 HARBOR_PAUSE_OUTBOX 或恢复模式固定时，需要修改环境变量后重启。</p>
+      </section>
       <section class="admin-panel" aria-label="投递任务">
         <form class="admin-dns-form admin-queue-form" id="admin-queue-filter">
           <label>状态<select name="state" id="admin-queue-state"></select></label>

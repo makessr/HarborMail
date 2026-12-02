@@ -119,7 +119,7 @@ func (a *app) runOutbox(ctx context.Context, connectRelay func(context.Context, 
 		})
 		return a.processOutboxForRecipient(job, connect)
 	}
-	mailqueue.Run(ctx, outboxStore{a}, deliver, a.outboxWakeup.wait, a.taskPollInterval())
+	mailqueue.Run(ctx, outboxStorePaused{outboxStore{a}}, deliver, a.outboxWait, a.taskPollInterval())
 }
 
 func (a *app) recoverOutbox(ctx context.Context) error {

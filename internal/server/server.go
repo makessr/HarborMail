@@ -500,11 +500,10 @@ func (a *app) startMailServices(runtime *serviceRuntime, tlsConfig *tls.Config) 
 	}
 	log.Printf("SMTP listening on %s", listener.Addr())
 	runtime.serveSMTP("SMTP", a.smtpServer(a, tlsConfig), &smtpadmission.Listener{Listener: listener, Guard: &a.smtpAdmission})
-	if a.pauseOutbox {
-		log.Print("Outbox is paused: queued mail will not be processed")
-	} else {
-		runtime.worker(func(ctx context.Context) { a.runOutbox(ctx, a.connectSenderRelay) })
+	if a.outboxIsPaused() {
+		log.Print("Outbox is paused: queued mail will not be processed until it is resumed")
 	}
+	runtime.worker(func(ctx context.Context) { a.runOutbox(ctx, a.connectSenderRelay) })
 	if a.spamTrainer != nil {
 		runtime.worker(a.runSpamFeedback)
 	}
@@ -714,6 +713,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/admin/domains/{domain}/dkim", a.adminOnly(a.adminChangeDKIM))
 	mux.HandleFunc("POST /api/admin/domains/{domain}/dkim/prepare", a.adminOnly(a.adminPrepareDKIM))
 	mux.HandleFunc("GET /api/admin/queue", a.adminOnly(a.adminQueue))
+	mux.HandleFunc("GET /api/admin/outbox-pause", a.adminOnly(a.adminOutboxPause))
+	mux.HandleFunc("POST /api/admin/outbox-pause", a.adminOnly(a.adminSetOutboxPause))
 	mux.HandleFunc("GET /api/admin/delivery-logs", a.adminOnly(a.adminDeliveryLogs))
 	mux.HandleFunc("GET /api/admin/outbound-limits", a.adminOnly(a.adminOutboundLimits))
 	mux.HandleFunc("POST /api/admin/outbound-limits", a.adminOnly(a.adminSetOutboundLimit))
