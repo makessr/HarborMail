@@ -37,21 +37,33 @@ const admin = "admin@" + domain;
 const accounts = [admin, "operations@" + domain, "support@" + domain, "studio@studio.test"];
 const baseDate = Date.now();
 
+function detectVersion() {
+  if (process.env.HARBOR_SCREENSHOT_VERSION) return process.env.HARBOR_SCREENSHOT_VERSION;
+  try {
+    return execFileSync("git", ["-c", "safe.directory=*", "describe", "--tags", "--abbrev=0"], { encoding: "utf8" }).trim();
+  } catch {
+    return "v0.0.0-dev"; // The checkout has no tags.
+  }
+}
+
+// The demo mailbox announces the version the screenshots are taken from, so
+// regenerating for a new release does not leave stale copy in the images.
+const releaseVersion = detectVersion();
+
 const demo = [
   {
     from: ["发布通知", "release@example.test"],
-    subject: "Harbor Mail v0.2.25 已发布",
+    subject: "Harbor Mail " + releaseVersion + " 已发布",
     hours: 0.3,
     body: [
       "你好，",
       "",
-      "Harbor Mail v0.2.25 已发布。本次更新完善了账号自助、地址回收和自动化运维。",
+      "Harbor Mail " + releaseVersion + " 已发布。本次更新提升了 IMAP 客户端的兼容性。",
       "",
-      "• 网页邮箱可以修改密码，也可以用一次性重置码找回账号",
-      "• 管理后台的账号详情可以重置密码、删除账号",
-      "• 已回收的邮箱地址可以重新分配",
-      "• 存储用量页按邮箱显示占用",
-      "• 全量 Compose 可以用一条命令启用本机备份与巡检",
+      "• 网页邮箱、管理后台和邮件协议共用一套账号",
+      "• IMAP 客户端可以同步收件箱、已发送、归档和废纸篓",
+      "• 管理后台可以查看投递队列、运行监控和存储用量",
+      "• 备份可以用一条命令在本机回读校验",
       "",
       "这是一封用于 README 截图的演示邮件。",
     ],
@@ -175,17 +187,24 @@ async function settle(page) {
   await page.waitForTimeout(250);
 }
 
+const shots = ["webmail", "webmail-compose", "admin-overview", "admin-accounts", "admin-dns", "admin-storage", "admin-runtime"];
+
 async function convertToWebp(dir) {
+  // Only the screenshots this script captures are converted; other PNG files in
+  // the directory (logos, diagrams) keep their source format.
   const script = [
-    "import glob, os, sys",
+    "import os, sys",
     "from PIL import Image",
-    "for path in sorted(glob.glob(os.path.join(sys.argv[1], '*.png'))):",
-    "    Image.open(path).convert('RGB').save(os.path.splitext(path)[0] + '.webp', 'WEBP', quality=82, method=6)",
+    "for name in sys.argv[2:]:",
+    "    path = os.path.join(sys.argv[1], name + '.png')",
+    "    if not os.path.exists(path):",
+    "        continue",
+    "    Image.open(path).convert('RGB').save(os.path.join(sys.argv[1], name + '.webp'), 'WEBP', quality=82, method=6)",
   ].join("\n");
   for (const python of [process.env.HARBOR_SCREENSHOT_PYTHON, "python3", "python"].filter(Boolean)) {
     try {
-      execFileSync(python, ["-c", script, dir], { stdio: "inherit" });
-      for (const name of ["webmail", "webmail-compose", "admin-overview", "admin-accounts", "admin-dns", "admin-storage", "admin-runtime"]) {
+      execFileSync(python, ["-c", script, dir, ...shots], { stdio: "inherit" });
+      for (const name of shots) {
         await rm(join(dir, name + ".png"), { force: true });
       }
       console.log("converted to WebP");
@@ -208,14 +227,7 @@ try {
   await mkdir(outDir, { recursive: true });
   work = await mkdtemp(join(tmpdir(), "harbor-screenshots-"));
   const binary = join(work, process.platform === "win32" ? "harbormail.exe" : "harbormail");
-  let version = process.env.HARBOR_SCREENSHOT_VERSION || "v0.0.0-dev";
-  if (!process.env.HARBOR_SCREENSHOT_VERSION) {
-    try {
-      version = execFileSync("git", ["-c", "safe.directory=*", "describe", "--tags", "--abbrev=0"], { encoding: "utf8" }).trim();
-    } catch {
-      // Keep the placeholder when the checkout has no tags.
-    }
-  }
+  const version = releaseVersion;
   console.log("capturing version " + version);
   execFileSync("go", [
     "build", "-buildvcs=false", "-trimpath",
@@ -270,7 +282,7 @@ try {
   await page.locator('[data-folder="inbox"]').click();
   await page.locator("#messages .row").first().waitFor();
   await page.locator("#messages .row").first().click();
-  await page.locator("#subject").filter({ hasText: "Harbor Mail v0.2.25 已发布" }).waitFor();
+  await page.locator("#subject").filter({ hasText: "Harbor Mail " + releaseVersion + " 已发布" }).waitFor();
   await settle(page);
   await page.screenshot({ path: join(outDir, "webmail.png") });
   console.log("captured webmail");
