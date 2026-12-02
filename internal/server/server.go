@@ -512,6 +512,7 @@ func (a *app) startMailServices(runtime *serviceRuntime, tlsConfig *tls.Config) 
 	runtime.worker(a.runSnoozes)
 	runtime.worker(a.runLoginAudit)
 	runtime.worker(a.runAlerts)
+	runtime.worker(a.runQuarantineRetention)
 	runtime.worker(func(ctx context.Context) {
 		if err := a.backfillPOPOctets(ctx); err != nil && ctx.Err() == nil {
 			log.Print("index existing POP3 message sizes: ", err)
@@ -702,6 +703,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("DELETE /api/admin/inbound-rules/{id}", a.adminOnly(a.adminDeleteInboundRule))
 	mux.HandleFunc("GET /api/admin/quarantine", a.adminOnly(a.adminQuarantine))
 	mux.HandleFunc("POST /api/admin/quarantine/{id}", a.adminOnly(a.adminChangeQuarantine))
+	mux.HandleFunc("POST /api/admin/quarantine/expire", a.adminOnly(a.adminPurgeQuarantine))
 	mux.HandleFunc("GET /api/admin/overview", a.adminOnly(a.adminOverview))
 	mux.HandleFunc("GET /api/admin/about/update", a.adminOnly(a.adminCheckVersion))
 	mux.HandleFunc("GET /api/admin/accounts", a.domainAdminOnly(a.adminAccountList))

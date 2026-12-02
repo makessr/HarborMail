@@ -6,6 +6,8 @@ function setupAdminQuarantine() {
   const dialog = adminElement("admin-quarantine-dialog");
   const form = adminElement("admin-quarantine-form");
   const submit = form.querySelector('[type="submit"]');
+  const expire = adminElement("admin-quarantine-expire");
+  const retention = adminElement("admin-quarantine-retention");
   let before = 0;
   let pending;
 
@@ -43,6 +45,9 @@ function setupAdminQuarantine() {
       more.hidden = data.items.length < 100;
       activePanel.hidden = false;
       adminElement("admin-quarantine-empty").hidden = data.items.length !== 0;
+      retention.textContent = data.retentionDays
+        ? "保留 " + data.retentionDays + " 天，超期由服务端每小时清理"
+        : "自动清理已关闭，隔离邮件会一直保留";
       statusOutput.textContent = "";
     } catch {
       statusOutput.textContent = "无法读取隔离邮件";
@@ -52,6 +57,24 @@ function setupAdminQuarantine() {
   }
 
   more.addEventListener("click", () => load(before));
+  expire.addEventListener("click", async () => {
+    if (expire.disabled) return;
+    expire.disabled = true;
+    try {
+      const response = await fetch("/api/admin/quarantine/expire", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+      });
+      if (response.status === 401 || response.status === 403) return location.replace("/");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      await load();
+      void adminFeedback(result.deleted ? "已清理 " + result.deleted + " 封过期隔离邮件。" : "没有需要清理的隔离邮件。");
+    } catch (error) {
+      void adminFeedback(error.message || "无法清理隔离邮件。", "error");
+    } finally {
+      expire.disabled = false;
+    }
+  });
   adminElement("admin-quarantine-cancel").addEventListener("click", () => { if (!submit.disabled) dialog.close(); });
   dialog.addEventListener("cancel", event => { if (submit.disabled) event.preventDefault(); });
   form.addEventListener("submit", async event => {

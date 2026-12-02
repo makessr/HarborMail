@@ -173,7 +173,7 @@ func (a *app) adminQuarantine(w http.ResponseWriter, r *http.Request, actor stri
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	reply(w, http.StatusOK, map[string]any{"items": items, "email": actor})
+	reply(w, http.StatusOK, map[string]any{"items": items, "email": actor, "retentionDays": a.quarantineRetentionDays()})
 }
 
 func (a *app) adminChangeQuarantine(w http.ResponseWriter, r *http.Request, actor string) {

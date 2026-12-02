@@ -136,6 +136,10 @@
         <p class="admin-list-empty" id="admin-quarantine-empty" role="status" hidden>暂无隔离邮件</p>
       </div>
       <button type="button" class="secondary" id="admin-quarantine-more" hidden>下一页</button>
+      <div class="admin-actions">
+        <button type="button" class="secondary" id="admin-quarantine-expire">清理过期邮件</button>
+        <span class="admin-note" id="admin-quarantine-retention" role="status"></span>
+      </div>
       <dialog id="admin-quarantine-dialog"><form class="editor" id="admin-quarantine-form">
         <h2 id="admin-quarantine-action"></h2>
         <label>管理员密码<input name="password" type="password" autocomplete="current-password" required></label>
