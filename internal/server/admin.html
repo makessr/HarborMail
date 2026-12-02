@@ -29,6 +29,7 @@
 <script src="/admin-filters.js" defer></script>
   <script src="/admin-groups.js" defer></script>
   <script src="/admin-backups.js" defer></script>
+    <script src="/admin-logs.js" defer></script>
   <script src="/admin-operators.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
@@ -55,6 +56,7 @@
       <a id="admin-aliases-link" href="/admin/aliases"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#contact-book"></use></svg>别名</a>
       <a id="admin-domains-link" href="/admin/domains"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#globe"></use></svg>域名</a>
       <a id="admin-groups-link" href="/admin/groups"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#users"></use></svg>邮件组</a>
+      <a id="admin-logs-link" href="/admin/logs"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#activity"></use></svg>应用日志</a>
       <a id="admin-backups-link" href="/admin/backups"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#archive"></use></svg>备份历史</a>
       <a id="admin-operators-link" href="/admin/operators"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#contact-book"></use></svg>域名管理员</a>
       <a id="admin-queue-link" href="/admin/queue"><svg class="glyph nav-glyph" aria-hidden="true" focusable="false"><use href="/kubai-icons.svg#list"></use></svg>投递队列</a>
@@ -622,6 +624,22 @@ docker compose up -d</code></pre>
           </table>
           <p class="admin-list-empty" id="admin-backup-empty" role="status" hidden>本机目录为空或未配置</p>
         </div>
+      </section>
+    </div>
+    <div id="admin-logs-view" hidden>
+      <section class="admin-panel" aria-labelledby="admin-logs-title">
+        <div class="admin-heading">
+          <h2 id="admin-logs-title">应用日志</h2>
+          <div class="admin-actions">
+            <select id="admin-logs-level" aria-label="日志级别">
+              <option value="all">全部</option><option value="error">仅错误</option>
+            </select>
+            <button type="button" class="secondary" id="admin-logs-refresh">刷新</button>
+          </div>
+        </div>
+        <p class="admin-note">显示当前进程最近 2,000 行标准输出，只保存在内存里，重启后清空，每 15 秒自动追加新行。投递记录和操作审计在各自的页面。</p>
+        <pre class="admin-logs" id="admin-logs-output" role="log" aria-live="polite"></pre>
+        <p class="admin-note" id="admin-logs-status" role="status"></p>
       </section>
     </div>
   </main>

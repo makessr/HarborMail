@@ -62,6 +62,7 @@ type app struct {
 	outboxPaused        atomic.Bool
 	domainAdminMu       sync.RWMutex
 	domainAdminCache    map[string]map[string]bool
+	logs                *logBuffer
 	pauseWakeup         taskWakeup
 	transportTLS        inboundTLS
 	relay               domainRelay
