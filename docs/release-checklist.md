@@ -74,6 +74,20 @@
 | 8. 发布后核对 | 已执行 | 容器内 `harbormail version` 为 v0.2.28，运行摘要与发布 `OCI_IMAGE` 一致；六个容器 running/healthy；回滚可用升级备份或 `harbormail-rollback:<id>` |
 | 9. 文档与截图 | 已执行 | 新增 [v0.2.28 发行说明](releases/v0.2.28.md)（含运行时组件固定的原因）；README 的“最新发行说明”指向更新；2026-12-02 用 v0.2.28 二进制重拍 `docs/assets/` 下 7 张截图，README 与 `docs/deploy/README.md` 的版本标注同步改为 v0.2.28，演示邮件标题随捕获版本生成 |
 
+### v0.2.29（2026-12-03 发布）
+
+| 检查项 | 状态 | 证据 |
+| --- | --- | --- |
+| 1. 主干回归 | 已执行 | 发版前本地 `go vet ./...` 干净、`go test ./... -count=1` 全绿（`internal/server` 74.2s，含告警、过滤规则、自动回复、队列暂停、邮件组、域名管理员、导入导出、保留期、日志页新增用例），`node --check` 全部通过，Playwright 冒烟覆盖 9 条后台路由。Verify 工作流 [47090440943](https://github.com/makessr/HarborMail/actions/runs/47090440943) 六个作业全绿 |
+| 2. 数据库演练 | 未重跑 | 本版新增 7 张表与 `managed_domains.catch_all` 列，演练由生产升级实测覆盖（见第 8 项）；需要单独复核时执行 `gh workflow run drill.yaml -f from=v0.2.28 -f to=main -f tag=v0.2.29` |
+| 3. 站内路径 | 已执行 | 本版新增功能的站内路径由集成测试覆盖（黑白名单放行/拦截、自动回复只回一次、邮件组多成员投递、默认收件箱回退、导入后可直接登录）；生产 IMAP `CAPABILITY` 已出现 `NAMESPACE ID ENABLE`，SMTP 587 的 `EHLO` 为 `AUTH PLAIN LOGIN` |
+| 4. 公网部署检查 | 已执行（部分项仍开放） | `https://<公网域名>/healthz` 返回 `ok`；容器内 `harbormail version` 为 v0.2.29；六个容器 healthy；`harbor-compose-check.timer` 与 `harbor-compose-backup.timer` 均在运行。端口暴露与两步验证属主机侧策略，不在此记录|
+| 5. 发行资产 | 已执行 | Release v0.2.29 于 2026-12-03 发布（非草稿、13 个资产）；逐个比对 GitHub API 的 asset digest 与 `SHA256SUMS`，12 条全部一致（`SHA256SUMS` 自身不自我登记）；`OCI_IMAGE` 为 `ghcr.io/makessr/harbormail@sha256:7860f46679e4ffbc423e3533f21ba3ba8c6ebd32aefbb3beb155d1e6302276ce` |
+| 6. 镜像 | 已执行 | Publish 工作流 [47090452585](https://github.com/makessr/HarborMail/actions/runs/47090452585) 的 `image` 作业成功：amd64/arm64 双架构构建、按架构校验版本与 `hash-password`、Trivy 无可修复项 |
+| 7. 按标签安装 | 已执行 | 线上实例先执行 `bash ops/upgrade-compose.sh --check v0.2.29 https://<公网域名>/healthz` 预检通过（运行中 v0.2.28、`sha256:db347368…`），随后升级成功并打印 `Harbor Mail v0.2.29 (sha256:7860f466…) is healthy`，备份为 `升级备份目录 作业本次未重跑，但已确认 v0.2.29 的 `harbormail-systemd.tar.gz` 内含 `ops/install-compose-maintenance.sh` |
+| 8. 发布后核对 | 已执行 | 容器内 `harbormail version` 为 v0.2.29 且与发布 `OCI_IMAGE` 一致；六个容器 healthy；MySQL `harbor_mail` 库中 `admin_alerts`、`inbound_rules`、`mail_groups`、`mail_group_members`、`domain_admins`、`auto_replies`、`auto_reply_log` 七张表与 `managed_domains.catch_all` 均已建好，说明 MySQL 迁移路径可用；`/admin-logs.js` 等新增静态资源返回 200 |
+| 9. 文档与截图 | 已执行 | 新增 [v0.2.29 发行说明](releases/v0.2.29.md)；2026-12-03 用 v0.2.29 二进制重拍 `docs/assets/` 下 7 张截图（后台导航出现邮件组、应用日志、备份历史、域名管理员、过滤规则、证书），README 与 `docs/deploy/README.md` 标注同步改为 v0.2.29 |
+
 v0.2.20、v0.2.21、v0.2.22 的发行说明当时由同一份文件改名产生，没有留下独立记录；对应说明已在 `docs/releases/` 补齐（v0.2.22 仍保留当时的正文）。
 
 两项演练可以在 GitHub Actions 上重跑，不需要本机 Docker 或 systemd：
