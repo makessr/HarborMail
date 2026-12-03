@@ -201,7 +201,8 @@ MySQL 的 `3306`、两个 Redis 的 `6379` 和扫描组件端口均留在 Compos
 | `HARBOR_IMAPS` | 客户端 IMAP 监听地址，使用隐式 TLS，通常为 `:993`。默认关闭 |
 | `HARBOR_PROTOCOL_LOG` | 默认关闭。设为 `1` 后在日志中按连接汇总 IMAP 与 POP3 的命令名、条数和耗时，用于排查客户端兼容性；不记录参数、凭据和邮件内容 |
 | `HARBOR_QUARANTINE_RETENTION_DAYS` | 隔离邮件的保留天数，默认 30，设为 0 关闭自动清理。服务每小时删除超过保留期的隔离邮件，也可在隔离页手动清理 |
-| `HARBOR_ALERTS` | 默认开启。告警引擎把存储达到阈值、队列积压、来信扫描失败和备份状态过期写成邮件发给全站管理员；设为 `off` 关闭。同一条件最多每 6 小时提醒一次，恢复后自动消失 |
+| `HARBOR_ALERTS` | 默认开启。告警引擎把存储达到阈值、队列积压、来信扫描失败和备份状态过期写成邮件发给全站管理员；没有全站管理员账号时改投 `postmaster@` 邮箱（需真实存在），都没有则跳过。设为 `off` 关闭。同一条件最多每 6 小时提醒一次，恢复后自动消失 |
+| `HARBOR_LOG_FILE` | 可选的应用日志文件绝对路径。设置后标准日志同时追加到该文件，单个文件满 10 MiB 轮转为 `.1`–`.3`，重启时把最后 200 行读回「应用日志」页；不设置则只保留内存中的最近 2,000 行。systemd 安装建议 `/var/lib/harbormail/harbor.log`，Docker 部署须挂载该目录 |
 | `HARBOR_BACKUP_STATUS_FILE` | 备份状态文件路径。设置后告警引擎会检查它是否在 36 小时内有更新，超过即发告警 |
 | `HARBOR_BACKUP_DIR` | 可选的本机备份目录绝对路径。设置后「备份历史」页会列出其中的文件与总大小，不读取内容 |
 | `HARBOR_DB_DRIVER` | 数据库驱动，默认 `sqlite`，也可设为 `mysql` |
@@ -259,9 +260,9 @@ MySQL 的 `3306`、两个 Redis 的 `6379` 和扫描组件端口均留在 Compos
 
 概览显示当前队列分布、最久到期等待、最近队列任务和近 7 天管理操作。管理操作按 UTC 自然日汇总。可按队列状态或任务编号下钻，管理操作明细在审计页。
 
-概览顶部的「告警」面板列出当前仍然成立的问题：邮箱存储达到阈值、投递队列积压、来信扫描失败、备份状态过期。同一条件同时写入全站管理员的邮箱，恢复后从面板消失。告警引擎每分钟检查队列、扫描和备份，每十五分钟核对一次存储阈值；同一条件最多每 6 小时发一次邮件。`HARBOR_ALERTS=off` 可整体关闭。
+概览顶部的「告警」面板列出当前仍然成立的问题：邮箱存储达到阈值、投递队列积压、来信扫描失败、备份状态过期。同一条件同时写入全站管理员的邮箱，恢复后从面板消失。部署里没有任何全站管理员账号时，告警改投 `postmaster@<域名>`（该地址必须是真实邮箱，账号或托管账号皆可，已回收的不算）；两者都没有就只在日志里留一行提示。告警引擎每分钟检查队列、扫描和备份，每十五分钟核对一次存储阈值；同一条件最多每 6 小时发一次邮件。`HARBOR_ALERTS=off` 可整体关闭。
 
-「应用日志」位于 `/admin/logs`，显示当前进程最近 2,000 行标准输出，只保留在内存里，重启后清空，默认每 15 秒追加新行。可以只看错误行，也可以手动刷新。服务仍把同样的内容写到 stderr，systemd 用 `journalctl -u harbormail` 查看，Docker 用 `docker compose logs`。日志里不含密码、邮件正文或协议原始数据。
+「应用日志」位于 `/admin/logs`，显示当前进程最近 2,000 行标准输出，默认每 15 秒追加新行。可以只看错误行，也可以手动刷新。设置 `HARBOR_LOG_FILE` 后日志同时写入该文件：单文件满 10 MiB 轮转成 `.1`–`.3` 三份历史，重启时把文件末尾 200 行读回页面，因此重启后仍能看到最近的记录。路径必须是绝对路径，父目录不存在时会尝试创建（`0750`）。systemd 安装建议写 `/var/lib/harbormail/harbor.log`，该目录已由 `StateDirectory` 授权；Docker 部署要把日志目录挂到卷上，否则容器重建即丢。服务仍把同样的内容写到 stderr，systemd 用 `journalctl -u harbormail` 查看，Docker 用 `docker compose logs`。日志里不含密码、邮件正文或协议原始数据。
 「备份历史」位于 `/admin/backups`，读取 `HARBOR_BACKUP_STATUS_FILE` 里的成功时间，显示是否在 26 小时内；超过即标记为过期。设置 `HARBOR_BACKUP_DIR` 后还会列出该目录里的本机文件（名称、大小、修改时间），用于确认 Compose 维护和手工备份是否按计划发生。页面只读文件元信息，不打开备份内容，Restic 快照仍需在运维侧用 `restic snapshots` 查看。
 
 「运行监控」位于 `/admin/runtime`。Windows 与 Linux 显示 Harbor Mail 进程 CPU、常驻内存和 Go 堆对象内存，另有数据库连接池、探测耗时、队列等待及训练失败数。CPU 以一个逻辑核心满载为 100%，多核可超过 100%。运行监控页打开且可见时每十秒采样一次，最多保留本页最近 30 个样本，可暂停。MySQL 和 Rspamd 进程需单独监控，长期采集用 `HARBOR_METRICS` 与主机监控。[Windows 工作集](https://learn.microsoft.com/en-us/windows/win32/procthread/process-working-set) · [Linux 进程指标](https://www.kernel.org/doc/html/v6.16/filesystems/proc.html) · [Go 运行时指标](https://pkg.go.dev/runtime/metrics)

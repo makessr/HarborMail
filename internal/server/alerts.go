@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -330,8 +331,20 @@ func (a *app) mailAlert(ctx context.Context, condition alertCondition, detail st
 	if err != nil {
 		return err
 	}
-	if len(admins) == 0 {
-		return nil
+	recipients := make([]string, 0, len(admins)+1)
+	for admin := range admins {
+		recipients = append(recipients, admin)
+	}
+	sort.Strings(recipients)
+	fallback := ""
+	if len(recipients) == 0 {
+		fallback = a.postmasterMailbox(ctx)
+		if fallback == "" {
+			log.Print("Admin alert skipped: no administrator account and no postmaster mailbox to notify")
+			return nil
+		}
+		log.Printf("Admin alert routed to %s: no administrator account is configured", fallback)
+		recipients = []string{fallback}
 	}
 	subject := "[Harbor Mail] " + condition.subject
 	if condition.kind == alertKindStorage {
@@ -340,7 +353,7 @@ func (a *app) mailAlert(ctx context.Context, condition alertCondition, detail st
 	body := fmt.Sprintf("时间：%s\n主机：%s\n\n%s\n\n此邮件由 Harbor Mail 自动发送，处理完成后告警会自动消失。设置 HARBOR_ALERTS=off 可关闭这类通知。",
 		time.Now().Format("2006-01-02 15:04:05 -0700"), a.domain, detail)
 	var sent int
-	for admin := range admins {
+	for _, admin := range recipients {
 		if err := a.deliverAlertMessage(ctx, admin, subject, body); err != nil {
 			if isQuotaExceeded(err) {
 				log.Printf("Admin alert to %s skipped: mailbox full", admin)
@@ -350,10 +363,37 @@ func (a *app) mailAlert(ctx context.Context, condition alertCondition, detail st
 		}
 		sent++
 	}
-	if sent == 0 {
+	if sent == 0 && fallback == "" {
+		// Every administrator mailbox refused the message (usually a full
+		// quota); postmaster@ is the last place a deployment can still see it.
+		if postmaster := a.postmasterMailbox(ctx); postmaster != "" {
+			if err := a.deliverAlertMessage(ctx, postmaster, subject, body); err == nil {
+				log.Printf("Admin alert delivered to %s after administrator mailboxes refused it", postmaster)
+				return nil
+			}
+		}
 		log.Print("Admin alert could not be delivered: no administrator mailbox accepted it")
 	}
 	return nil
+}
+
+// postmasterMailbox returns postmaster@<domain> when that address really is a
+// mailbox in this deployment. Alerts fall back to it so a server without an
+// explicit administrator account still surfaces problems.
+func (a *app) postmasterMailbox(ctx context.Context) string {
+	address := "postmaster@" + a.domain
+	if _, ok := a.accounts[address]; ok {
+		return address
+	}
+	var retired int
+	if err := a.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM mailbox_retirements WHERE owner=?`, address).Scan(&retired); err == nil && retired > 0 {
+		return ""
+	}
+	var managed int
+	if err := a.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM managed_accounts WHERE email=?`, address).Scan(&managed); err != nil || managed == 0 {
+		return ""
+	}
+	return address
 }
 
 func (a *app) deliverAlertMessage(ctx context.Context, owner, subject, body string) error {

@@ -637,7 +637,8 @@ docker compose up -d</code></pre>
             <button type="button" class="secondary" id="admin-logs-refresh">刷新</button>
           </div>
         </div>
-        <p class="admin-note">显示当前进程最近 2,000 行标准输出，只保存在内存里，重启后清空，每 15 秒自动追加新行。投递记录和操作审计在各自的页面。</p>
+        <p class="admin-note">显示当前进程最近 2,000 行标准输出，每 15 秒自动追加新行。投递记录和操作审计在各自的页面。</p>
+        <p class="admin-note" id="admin-logs-store">日志只保存在内存里，重启后清空；设置 <code>HARBOR_LOG_FILE</code> 可写入文件并在重启后继续显示最近的历史。</p>
         <pre class="admin-logs" id="admin-logs-output" role="log" aria-live="polite"></pre>
         <p class="admin-note" id="admin-logs-status" role="status"></p>
       </section>
