@@ -8,7 +8,7 @@
     &nbsp;·&nbsp;
     <a href="docs/deploy/README.md"><strong>部署与升级</strong></a>
     &nbsp;·&nbsp;
-    <a href="docs/releases/v0.2.27.md">v0.2.27 发行说明</a>
+    <a href="docs/releases/v0.2.29.md">v0.2.29 发行说明</a>
   </p>
 </div>
 
@@ -87,13 +87,13 @@ Docker 自动启动配套服务。Linux 三种方案使用同一发行二进制�
 
 ## 界面演示
 
-截图来自正式版 **v0.2.28** 的演示实例。账号、域名、IP 和邮件均为演示数据。
+截图来自正式版 **v0.2.29** 的演示实例。账号、域名、IP 和邮件均为演示数据。
 
 ### 网页邮箱
 
 侧栏可切换收件箱、草稿、发件箱和自定义文件夹。阅读页可查看发件人详情、下载原始邮件、打印、回复或转发。
 
-![Harbor Mail v0.2.28 网页邮箱，展示收件箱与邮件阅读页](docs/assets/webmail.webp)
+![Harbor Mail v0.2.29 网页邮箱，展示收件箱与邮件阅读页](docs/assets/webmail.webp)
 
 <details>
 <summary>查看更多实机截图 · 管理后台、DNS、写信和运行监控</summary>
@@ -102,13 +102,13 @@ Docker 自动启动配套服务。Linux 三种方案使用同一发行二进制�
 
 概览显示账号数、近期管理操作和投递队列。后台也提供别名、配额、扫描隔离与审计管理。
 
-![Harbor Mail v0.2.28 管理后台的概览、趋势和队列](docs/assets/admin-overview.webp)
+![Harbor Mail v0.2.29 管理后台的概览、告警、趋势和队列](docs/assets/admin-overview.webp)
 
 ### 域名与 DNS
 
 新增邮件域名后，从「DNS 记录」查看并复制 A、MX、SPF、DKIM 和 DMARC 配置。发布记录后可在后台运行域名上线检查。
 
-![Harbor Mail v0.2.28 域名 DNS 记录生成界面](docs/assets/admin-dns.webp)
+![Harbor Mail v0.2.29 域名 DNS 记录生成界面](docs/assets/admin-dns.webp)
 
 ### 写邮件
 
@@ -221,7 +221,7 @@ Docker 自动启动配套服务。Linux 三种方案使用同一发行二进制�
 
 Submission 容量计数可从 Prometheus 指标读取。MySQL 上，已有 UID 的 IMAP 文件夹使用只读一致性快照，缺失 UID 时仍由现有分配器补齐。
 
-[v0.2.28 发行说明](docs/releases/v0.2.28.md)修正 IMAP 草稿箱的 `APPENDLIMIT`：此前对外声明 `0`（RFC 7889 意为不接受追加）却实际接受写入，严格客户端可能据此判定账号不可用。
+[v0.2.29 发行说明](docs/releases/v0.2.29.md)补齐后台的日常运维能力：告警邮件、收信黑白名单、域名管理员、邮件组与默认收件箱、备份与证书状态、账号批量导入导出、隔离邮件保留期、应用日志，以及可持久化的日志文件和队列暂停开关。
 
 参与开发见[贡献指南](CONTRIBUTING.md)。发布维护见[发布检查清单](docs/release-checklist.md)。
 
