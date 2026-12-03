@@ -63,6 +63,7 @@ type app struct {
 	domainAdminMu       sync.RWMutex
 	domainAdminCache    map[string]map[string]bool
 	logs                *logBuffer
+	logFile             *rotatingLogFile
 	pauseWakeup         taskWakeup
 	transportTLS        inboundTLS
 	relay               domainRelay

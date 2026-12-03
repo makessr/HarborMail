@@ -103,12 +103,28 @@ func (b *logBuffer) since(seq int64, level string) []logEntry {
 }
 
 // installLogCapture tees the standard logger into the in-memory buffer while
-// keeping the usual stderr output for systemd and Docker logs.
+// keeping the usual stderr output for systemd and Docker logs. When
+// HARBOR_LOG_FILE is set the lines are also appended to that file, and whatever
+// it already holds is loaded into the buffer so the page survives a restart.
 func (a *app) installLogCapture() {
 	if a.logs == nil {
 		a.logs = newLogBuffer()
 	}
-	log.SetOutput(io.MultiWriter(os.Stderr, a.logs))
+	writers := []io.Writer{os.Stderr, a.logs}
+	path := strings.TrimSpace(os.Getenv("HARBOR_LOG_FILE"))
+	if path != "" && a.logFile == nil {
+		tailLogFile(path, a.logs)
+		file, err := openLogFile(path)
+		if err != nil {
+			log.Printf("Log file unavailable, keeping logs in memory only: %v", err)
+		} else {
+			a.logFile = file
+		}
+	}
+	if a.logFile != nil {
+		writers = append(writers, a.logFile)
+	}
+	log.SetOutput(io.MultiWriter(writers...))
 }
 
 func (a *app) adminLogs(w http.ResponseWriter, r *http.Request, _ string) {
@@ -118,10 +134,15 @@ func (a *app) adminLogs(w http.ResponseWriter, r *http.Request, _ string) {
 		level = logLevelAll
 	}
 	entries := a.logs.since(after, level)
+	file := ""
+	if a.logFile != nil {
+		file = a.logFile.path
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	reply(w, http.StatusOK, map[string]any{
 		"entries": entries,
 		"level":   level,
 		"keep":    logBufferLines,
+		"file":    file,
 	})
 }

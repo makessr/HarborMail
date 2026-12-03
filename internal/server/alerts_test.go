@@ -218,3 +218,82 @@ func TestScannerAlertUsesRecordedFailure(t *testing.T) {
 		t.Fatalf("scanner detail lost the failure: %q", conditions[0].detail)
 	}
 }
+
+func countMailTo(t *testing.T, a *app, owner string) int {
+	t.Helper()
+	var count int
+	if err := a.db.QueryRow(`SELECT COUNT(*) FROM letters WHERE owner=? AND folder='inbox'`, owner).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	return count
+}
+
+func TestAdminAlertFallsBackToPostmaster(t *testing.T) {
+	t.Setenv("HARBOR_ALERTS", "on")
+	a := alertTestApp(t)
+	a.admins = map[string]bool{}
+	a.accounts = map[string][]byte{"postmaster@harbor.test": []byte("postmaster-hash")}
+	ctx := context.Background()
+	seedQueuedMail(t, a, alertQueueDepth+1, time.Now().Add(-10*time.Minute).Unix())
+
+	a.evaluateAlerts(ctx, false)
+
+	if count := countMailTo(t, a, "postmaster@harbor.test"); count != 1 {
+		t.Fatalf("expected the alert to reach postmaster, got %d", count)
+	}
+	if count := countMailTo(t, a, "admin@harbor.test"); count != 0 {
+		t.Fatalf("unexpected alert for the removed administrator, got %d", count)
+	}
+	var body string
+	if err := a.db.QueryRow(`SELECT body FROM letters WHERE owner='postmaster@harbor.test'`).Scan(&body); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(body, "HARBOR_ALERTS=off") {
+		t.Fatalf("alert body missing the opt-out hint: %q", body)
+	}
+}
+
+func TestAdminAlertSkipsWithoutAnyMailbox(t *testing.T) {
+	t.Setenv("HARBOR_ALERTS", "on")
+	a := alertTestApp(t)
+	a.admins = map[string]bool{}
+	a.accounts = map[string][]byte{"owner@harbor.test": []byte("owner-hash")}
+	ctx := context.Background()
+	seedQueuedMail(t, a, alertQueueDepth+1, time.Now().Add(-10*time.Minute).Unix())
+
+	a.evaluateAlerts(ctx, false)
+
+	var count int
+	if err := a.db.QueryRow(`SELECT COUNT(*) FROM letters WHERE folder='inbox'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("alert without any recipient should be skipped, got %d mails", count)
+	}
+	if count := countAdminMail(t, a); count != 0 {
+		t.Fatalf("unexpected administrator mail, got %d", count)
+	}
+}
+
+func TestPostmasterMailboxRequiresARealAccount(t *testing.T) {
+	a := alertTestApp(t)
+	a.admins = map[string]bool{}
+	ctx := context.Background()
+	if got := a.postmasterMailbox(ctx); got != "" {
+		t.Fatalf("postmaster without an account should not be used, got %q", got)
+	}
+	if _, err := a.db.Exec(`INSERT INTO managed_accounts(email,password_hash) VALUES(?,?)`,
+		"postmaster@harbor.test", []byte("hash")); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.postmasterMailbox(ctx); got != "postmaster@harbor.test" {
+		t.Fatalf("expected the managed postmaster mailbox, got %q", got)
+	}
+	if _, err := a.db.Exec(`INSERT INTO mailbox_retirements(owner,retired_at,previous_suspended) VALUES(?,?,?)`,
+		"postmaster@harbor.test", time.Now().Unix(), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.postmasterMailbox(ctx); got != "" {
+		t.Fatalf("retired postmaster should not receive alerts, got %q", got)
+	}
+}
